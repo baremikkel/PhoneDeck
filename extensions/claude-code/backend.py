@@ -22,6 +22,9 @@ class Extension:
         self.plan = ClaudePlan(lambda: bool(ctx.settings().get("use_login")), ctx.stopped,
                                poll=lambda: ctx.number("login_poll_min", 2) * 60)
         self._summary = {}
+        # the latest "Claude is done / waits for you" from scripts/claude-notify.py (a Claude
+        # Code hook); the phone vibrates when n goes up
+        self._notify = {"n": 0}
         threading.Thread(target=self._loop, daemon=True).start()
 
     def _loop(self):
@@ -34,7 +37,18 @@ class Extension:
             self.ctx.stopped.wait(self.ctx.number("scan_s", SCAN_EVERY))
 
     def state(self):
-        return {"usage": self._summary, "plan": self.plan.state(), "settings": self.ctx.settings()}
+        return {"usage": self._summary, "plan": self.plan.state(), "settings": self.ctx.settings(),
+                "notify": self._notify}
+
+    def action(self, name, body):
+        if name != "notify":
+            raise ValueError(f"ukendt handling: {name}")
+        event = (body or {}).get("event")
+        if event not in ("done", "waiting"):
+            raise ValueError("ukendt hændelse")
+        project = str((body or {}).get("project") or "")[:60]
+        self._notify = {"n": self._notify["n"] + 1, "event": event, "project": project, "at": time.time()}
+        return {}
 
     def settings_changed(self):
         self.plan.refresh_soon()

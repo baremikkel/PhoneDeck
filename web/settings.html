@@ -7,10 +7,31 @@
   <title>PhoneDeck indstillinger</title>
   <link rel="stylesheet" href="editor.css">
   <style>
-    .settings { max-width: 780px; display: flex; flex-direction: column; gap: 20px; }
-    .settings .form { gap: 14px; }
+    /* ---------- layout: menu on the left, settings on the right ---------- */
+    .layout { display: grid; grid-template-columns: 230px minmax(0, 780px); gap: 32px; align-items: start; }
+    .side { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+    .search { position: relative; }
+    .search input { width: 100%; padding-left: 32px; }
+    .search::before { content: "⌕"; position: absolute; left: 11px; top: 50%; transform: translateY(-52%); color: var(--muted); font-size: 17px; pointer-events: none; }
+    .nav { display: flex; flex-direction: column; gap: 1px; }
+    .nav .nav-cat { margin: 12px 0 3px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .nav a { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 14px; }
+    .nav a:hover { background: var(--tile); }
+    .nav a.on { background: #4cc2ff22; color: var(--accent); }
+    .nav a.hidden-by-search { display: none; }
+    .nav a .dot { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .side { position: static; max-height: none; }
+      .nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }
+      .nav .nav-cat { display: none; }
+      .nav a { border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: 13px; }
+    }
+
+    .settings { display: flex; flex-direction: column; gap: 20px; }
+    .settings .form { gap: 14px; scroll-margin-top: 16px; }
     .settings h2 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 10px; }
-    .cat-title { margin: 18px 0 -6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .cat-title { margin: 14px 0 -6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
     .ext-head { display: flex; align-items: baseline; gap: 10px; }
     .ext-head small { color: var(--muted); font-weight: 400; }
     .badge { font-size: 12px; font-weight: 500; padding: 2px 10px; border-radius: 999px; background: var(--tile); color: var(--muted); }
@@ -26,57 +47,77 @@
     label.check { flex-direction: row; align-items: flex-start; gap: 10px; color: var(--text); font-size: 14px; }
     label.check input { width: 18px; height: 18px; margin-top: 2px; flex: none; }
     label.check input.num { width: 64px; height: auto; display: inline-block; padding: 4px 8px; margin: 0 4px; }
+    .no-hits { color: var(--muted); padding: 20px 0; }
+    mark { background: #4cc2ff44; color: inherit; border-radius: 3px; }
+
+    /* ---------- pages: drag to reorder ---------- */
     .pages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-    .pages li { display: flex; align-items: center; gap: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
-    .pages li.off { opacity: .5; }
-    .pages li .name { flex: 1; }
-    .pages li small { color: var(--muted); }
-    .pages li button { padding: 2px 10px; }
-    .pages input { width: 18px; height: 18px; }
+    .pages li { display: flex; align-items: center; gap: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+      padding: 6px 10px 6px 4px; user-select: none; transition: transform .12s, box-shadow .12s, opacity .12s; }
+    .pages li.off .name, .pages li.off .num { opacity: .45; }
+    .pages li.dragging { position: relative; z-index: 2; transform: scale(1.02); box-shadow: 0 8px 24px #000a; border-color: var(--accent); background: var(--card); transition: none; }
+    .pages .handle { cursor: grab; touch-action: none; color: var(--muted); font-size: 18px; line-height: 1; padding: 6px 8px; border-radius: 8px; background: none; border: 0; }
+    .pages .handle:hover, .pages .handle:focus-visible { color: var(--text); background: var(--tile); }
+    .pages li.dragging .handle { cursor: grabbing; }
+    .pages .num { color: var(--muted); width: 22px; text-align: right; font-variant-numeric: tabular-nums; }
+    .pages .name { flex: 1; display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+    .pages .name small { color: var(--muted); }
+    .pages .edit { font-size: 13px; text-decoration: none; padding: 3px 10px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); }
+    .pages .edit:hover { color: var(--text); border-color: var(--muted); }
+    .pages .show { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; flex-direction: row; }
+    .pages .show input { width: 18px; height: 18px; }
   </style>
 </head>
 <body>
   <header class="top">
     <div>
       <h1>PhoneDeck <span>· Indstillinger</span></h1>
-      <p class="muted"><a href="/editor">Editor (Stream Deck og forside) →</a></p>
+      <p class="muted"><a href="/editor">Editor (sider og Stream Deck) →</a></p>
     </div>
   </header>
 
-  <div class="settings">
-    <section class="form">
-      <h2>Sider</h2>
-      <p class="muted" style="margin:0">Vælg hvilke sider telefonen viser, og i hvilken rækkefølge du swiper igennem dem.
-        Udvidelser med en side og dine egne sider (laves i <a href="/editor#home">editoren</a>) dukker automatisk op her.</p>
-      <ol id="pages" class="pages"></ol>
-      <div class="btns"><button id="save-pages" class="primary">Gem</button></div>
-    </section>
+  <div class="layout">
+    <aside class="side">
+      <label class="search"><input id="search" type="search" placeholder="Søg i indstillinger …" autocomplete="off" spellcheck="false"></label>
+      <nav class="nav" id="nav"></nav>
+    </aside>
 
-    <section class="form">
-      <h2>Visning</h2>
-      <label class="check"><input type="checkbox" id="dim"><span><b>Dæmp skærmen om natten</b>
-        <span class="hint">fra kl. <input id="dim-from" type="number" min="0" max="23" class="num"> til kl. <input id="dim-to" type="number" min="0" max="23" class="num"></span></span></label>
-      <label class="check"><input type="checkbox" id="autofs"><span><b>Gå automatisk i fuld skærm</b><br>
-        <span class="hint">Efter 10 sekunder uden fuld skærm. Browseren kræver et tryk, så du får en besked, og næste tryk aktiverer den.</span></span></label>
-      <label class="check"><input type="checkbox" id="shift"><span><b>Flyt indholdet lidt hvert minut</b><br>
-        <span class="hint">Beskytter AMOLED-skærmen mod indbrænding.</span></span></label>
-      <label>Knapper pr. række på Knapper-siden
-        <select id="deck-cols"><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
-      </label>
-      <div class="btns"><button id="save-view" class="primary">Gem</button></div>
-    </section>
+    <div class="settings" id="content">
+      <section class="form" id="s-pages" data-search="sider rækkefølge skjul vis swipe forside system knapper layout">
+        <h2>Sider</h2>
+        <p class="muted" style="margin:0">Træk i <b>⠿</b> for at ændre rækkefølgen, du swiper igennem på telefonen, og slå sider til og fra.
+          Ændringer gemmes med det samme. <b>Layout</b> åbner siden i <a href="/editor#home">editoren</a>.</p>
+        <ol id="pages" class="pages"></ol>
+      </section>
 
-    <!-- one block per category, built from the installed extensions -->
-    <div id="ext-settings"></div>
+      <section class="form" id="s-view" data-search="visning dæmp nat skærm fuld skærm indbrænding amoled knapper pr række">
+        <h2>Visning</h2>
+        <label class="check"><input type="checkbox" id="dim"><span><b>Dæmp skærmen om natten</b>
+          <span class="hint">fra kl. <input id="dim-from" type="number" min="0" max="23" class="num"> til kl. <input id="dim-to" type="number" min="0" max="23" class="num"></span></span></label>
+        <label class="check"><input type="checkbox" id="autofs"><span><b>Gå automatisk i fuld skærm</b><br>
+          <span class="hint">Efter 10 sekunder uden fuld skærm. Browseren kræver et tryk, så du får en besked, og næste tryk aktiverer den.</span></span></label>
+        <label class="check"><input type="checkbox" id="shift"><span><b>Flyt indholdet lidt hvert minut</b><br>
+          <span class="hint">Beskytter AMOLED-skærmen mod indbrænding.</span></span></label>
+        <label>Knapper pr. række på Knapper-siden
+          <select id="deck-cols"><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
+        </label>
+        <div class="btns"><button id="save-view" class="primary">Gem</button></div>
+      </section>
 
-    <p class="hint">Udvidelser ligger i mappen <code>extensions/</code> i PhoneDeck eller i
-      <code>~/.config/phonedeck/extensions/</code>. Læg en mappe der for at tilføje en udvidelse – slet den, og den forsvinder.</p>
+      <!-- one block per category, built from the installed extensions -->
+      <div id="ext-settings" class="settings"></div>
+      <p class="no-hits" id="no-hits" hidden>Ingen indstillinger matcher søgningen.</p>
+
+      <p class="hint">Udvidelser ligger i mappen <code>extensions/</code> i PhoneDeck eller i
+        <code>~/.config/phonedeck/extensions/</code>. Læg en mappe der for at tilføje en udvidelse – slet den, og den forsvinder.</p>
+    </div>
   </div>
 
   <div id="toast" hidden></div>
   <script>
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   const api = async (path, body) => {
     const res = await fetch(path, body === undefined
@@ -95,22 +136,91 @@
     const d = document.createElement("div"); d.textContent = info?.[k] ?? ""; return d.innerHTML;
   });
 
-  // ---------- pages ----------
+  // ---------- pages: drag the handle (mouse or touch), or focus it and use ↑/↓ ----------
   const CORE = { overview: ["Forside", ""], system: ["System", ""], buttons: ["Knapper (Stream Deck)", ""] };
   let names = { ...CORE }, pageOrder = [], hidden = new Set();
+  // where "Layout" opens the page in the editor
+  const editLink = (id) => id === "buttons" ? "/editor#deck"
+    : "/editor?page=" + encodeURIComponent(id === "overview" ? "home" : id.startsWith("custom-") ? id.slice(7) : "std:" + id) + "#home";
+
   function renderPages() {
-    $("#pages").replaceChildren(...pageOrder.filter((id) => names[id]).map((id, i, list) => {
+    const ids = pageOrder.filter((id) => names[id]);
+    $("#pages").replaceChildren(...ids.map((id, i) => {
       const li = el("li", { className: hidden.has(id) ? "off" : "" });
-      const cb = el("input", { type: "checkbox", checked: !hidden.has(id), title: "Vis siden" });
-      cb.onchange = () => { cb.checked ? hidden.delete(id) : hidden.add(id); renderPages(); };
-      const j = pageOrder.indexOf(id);
-      const swap = (k) => { [pageOrder[j], pageOrder[k]] = [pageOrder[k], pageOrder[j]]; renderPages(); };
-      const prev = pageOrder.indexOf(list[i - 1]), next = pageOrder.indexOf(list[i + 1]);
-      const up = el("button", { textContent: "↑", disabled: i === 0, title: "Flyt op", onclick: () => swap(prev) });
-      const down = el("button", { textContent: "↓", disabled: i === list.length - 1, title: "Flyt ned", onclick: () => swap(next) });
-      li.append(cb, el("span", { className: "name" }, `${i + 1}. ${names[id][0]} `, el("small", { textContent: names[id][1] })), up, down);
+      li.dataset.id = id;
+      const handle = el("button", { className: "handle", textContent: "⠿", title: "Træk for at flytte (eller ↑/↓)", ariaLabel: `Flyt ${names[id][0]}` });
+      handle.addEventListener("pointerdown", (e) => startDrag(e, li));
+      handle.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+        e.preventDefault();
+        const sib = e.key === "ArrowUp" ? li.previousElementSibling : li.nextElementSibling;
+        if (!sib) return;
+        e.key === "ArrowUp" ? sib.before(li) : sib.after(li);
+        handle.focus();
+        commitOrder();
+      });
+      const cb = el("input", { type: "checkbox", checked: !hidden.has(id) });
+      cb.onchange = () => {
+        cb.checked ? hidden.delete(id) : hidden.add(id);
+        li.classList.toggle("off", !cb.checked);
+        savePages(cb.checked ? `${names[id][0]} vises` : `${names[id][0]} er skjult`, () => { cb.checked = !cb.checked; cb.onchange(); });
+      };
+      const show = el("label", { className: "show", title: "Vis siden på telefonen" }, cb, "Vis");
+      li.append(handle, el("span", { className: "num", textContent: i + 1 }),
+        el("span", { className: "name" }, names[id][0], el("small", { textContent: names[id][1] })),
+        el("a", { className: "edit", href: editLink(id), textContent: "Layout" }), show);
       return li;
     }));
+  }
+
+  let drag = null;  // {li, offset, startY}
+  function startDrag(e, li) {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    e.target.setPointerCapture(e.pointerId);
+    drag = { li, startY: e.clientY };
+    li.classList.add("dragging");
+    const move = (ev) => {
+      // pass every row whose middle the pointer has crossed (a quick drag can cross several);
+      // the rows' own positions don't include the dragged row's translate, so they are exact
+      li.style.transform = "";
+      for (let next = li.nextElementSibling; next && ev.clientY > next.getBoundingClientRect().top + next.offsetHeight / 2; next = li.nextElementSibling) {
+        next.after(li); drag.startY += next.offsetHeight + 6;
+      }
+      for (let prev = li.previousElementSibling; prev && ev.clientY < prev.getBoundingClientRect().top + prev.offsetHeight / 2; prev = li.previousElementSibling) {
+        prev.before(li); drag.startY -= prev.offsetHeight + 6;
+      }
+      li.style.transform = `translateY(${ev.clientY - drag.startY}px) scale(1.02)`;
+    };
+    const up = () => {
+      e.target.removeEventListener("pointermove", move);
+      e.target.removeEventListener("pointerup", up);
+      e.target.removeEventListener("pointercancel", up);
+      li.classList.remove("dragging");
+      li.style.transform = "";
+      drag = null;
+      commitOrder();  // saves only if the order really changed
+    };
+    e.target.addEventListener("pointermove", move);
+    e.target.addEventListener("pointerup", up);
+    e.target.addEventListener("pointercancel", up);
+  }
+  // read the new order from the list (pages not shown in it keep their place at the end)
+  function commitOrder() {
+    const shown = $$("#pages li").map((li) => li.dataset.id);
+    const before = [...pageOrder];
+    pageOrder = [...shown, ...pageOrder.filter((id) => !shown.includes(id))];
+    if (before.join() === pageOrder.join()) return;
+    $$("#pages .num").forEach((n, i) => { n.textContent = i + 1; });
+    savePages("Rækkefølgen er gemt", () => { pageOrder = before; renderPages(); });
+  }
+  let pageSeq = 0;
+  async function savePages(msg, undo) {
+    const seq = ++pageSeq;
+    try {
+      await api("/api/settings", { ui: { pages: pageOrder, hidden: [...hidden] } });
+      if (seq === pageSeq) toast(msg + " – telefonen er opdateret");
+    } catch (e) { toast(e.message, true); undo?.(); }
   }
 
   // ---------- extension settings, grouped by category ----------
@@ -172,23 +282,26 @@
     return api("/api/settings", { ext: { [ext.id]: values } });
   }
 
-  function renderExtensions(list) {
-    const box = $("#ext-settings");
+  function categories(list) {
     const cats = [];
     for (const ext of list) {
       let c = cats.find((x) => x.name === ext.category);
       if (!c) cats.push(c = { name: ext.category, exts: [] });
       c.exts.push(ext);
     }
-    box.replaceChildren(...cats.map((c) => el("div", { className: "settings" },
+    return cats;
+  }
+
+  function renderExtensions(list) {
+    $("#ext-settings").replaceChildren(...categories(list).map((c) => el("div", { className: "settings cat" },
       el("h3", { className: "cat-title", textContent: c.name }),
       ...c.exts.map((ext) => {
-        const sec = el("section", { className: "form" });
+        const sec = el("section", { className: "form", id: "s-" + ext.id });
+        sec.dataset.search = [ext.name, ext.id, ext.category, ext.description, ...(ext.settings || []).map((f) => [f.label, f.help].join(" "))].join(" ");
         sec.append(el("h2", { className: "ext-head" }, ext.name, el("small", { textContent: ext.id }),
           ext.error ? el("span", { className: "badge err", textContent: "fejl: " + ext.error }) : ""));
         if (ext.description) sec.append(el("p", { className: "muted", style: "margin:0", textContent: ext.description }));
-        const fields = (ext.settings || []).map((f) => field(ext, f));
-        sec.append(...fields);
+        sec.append(...(ext.settings || []).map((f) => field(ext, f)));
         if ((ext.settings || []).some((f) => f.key)) {
           const save = el("button", { className: "primary", textContent: "Gem" });
           save.onclick = async () => {
@@ -200,6 +313,57 @@
         return sec;
       }))));
   }
+
+  // ---------- the menu: every section, grouped like the page ----------
+  function renderNav(list) {
+    const link = (id, text, err) => {
+      const a = el("a", { href: "#" + id, textContent: text });
+      a.dataset.target = id;
+      if (err) a.append(el("span", { className: "dot", title: "Fejl" }));
+      return a;
+    };
+    $("#nav").replaceChildren(
+      el("div", { className: "nav-cat", textContent: "Generelt" }),
+      link("s-pages", "Sider"), link("s-view", "Visning"),
+      ...categories(list).flatMap((c) => [el("div", { className: "nav-cat", textContent: c.name }),
+        ...c.exts.map((ext) => link("s-" + ext.id, ext.name, ext.error))]));
+    spy();
+  }
+  // highlight the section you are looking at
+  const spyObs = new IntersectionObserver((entries) => {
+    for (const en of entries) if (en.isIntersecting) {
+      $$("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.target === en.target.id));
+    }
+  }, { rootMargin: "-10% 0px -75% 0px" });
+  function spy() { spyObs.disconnect(); $$("#content section.form").forEach((s) => spyObs.observe(s)); }
+
+  // ---------- search: only the sections (and menu items) that match ----------
+  function applySearch() {
+    const q = $("#search").value.trim().toLowerCase();
+    let hits = 0;
+    for (const sec of $$("#content section.form")) {
+      const text = (sec.dataset.search + " " + sec.textContent).toLowerCase();
+      const ok = !q || q.split(/\s+/).every((w) => text.includes(w));
+      sec.hidden = !ok;
+      hits += ok;
+      $(`#nav a[data-target="${sec.id}"]`)?.classList.toggle("hidden-by-search", !ok);
+    }
+    for (const cat of $$("#ext-settings .cat")) cat.hidden = !$$("section.form", cat).some((s) => !s.hidden);
+    $$("#nav .nav-cat").forEach((h) => {
+      let n = h.nextElementSibling, any = false;
+      while (n && !n.classList.contains("nav-cat")) { if (!n.classList.contains("hidden-by-search")) any = true; n = n.nextElementSibling; }
+      h.hidden = !any;
+    });
+    $("#no-hits").hidden = hits > 0;
+  }
+  $("#search").addEventListener("input", applySearch);
+  $("#search").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { const first = $$("#content section.form").find((s) => !s.hidden); first?.scrollIntoView({ behavior: "smooth" }); }
+    if (e.key === "Escape") { e.target.value = ""; applySearch(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $("#search").focus(); }
+  });
 
   async function load() {
     const d = await api("/api/settings");
@@ -213,13 +377,13 @@
     $("#dim").checked = ui.dim; $("#dim-from").value = ui.dim_from; $("#dim-to").value = ui.dim_to;
     $("#shift").checked = ui.pixel_shift; $("#deck-cols").value = String(ui.deck_cols);
     $("#autofs").checked = ui.auto_fullscreen !== false;
+    const scroll = window.scrollY;
     renderExtensions(d.extensions);
+    renderNav(d.extensions);
+    applySearch();
+    window.scrollTo(0, scroll);
   }
 
-  $("#save-pages").onclick = async () => {
-    try { await api("/api/settings", { ui: { pages: pageOrder, hidden: [...hidden] } }); toast("Gemt – telefonen er opdateret"); }
-    catch (e) { toast(e.message, true); }
-  };
   $("#save-view").onclick = async () => {
     try {
       await api("/api/settings", { ui: { dim: $("#dim").checked, dim_from: +$("#dim-from").value, dim_to: +$("#dim-to").value,
@@ -229,8 +393,11 @@
   };
 
   const msg = new URLSearchParams(location.search).get("msg");
-  if (msg) { toast(msg, !msg.includes("✓")); history.replaceState(null, "", "/settings"); }
-  load().catch((e) => toast("Kunne ikke hente indstillinger: " + e.message, true));
+  if (msg) { toast(msg, !msg.includes("✓")); history.replaceState(null, "", "/settings" + location.hash); }
+  load().then(() => {
+    // /settings#s-github (or a link from the phone) jumps to that section
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }).catch((e) => toast("Kunne ikke hente indstillinger: " + e.message, true));
   </script>
 </body>
 </html>

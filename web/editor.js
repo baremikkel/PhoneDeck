@@ -1165,6 +1165,10 @@ $("#preview-frame").addEventListener("load", () => setTimeout(sendPreview, 1500)
       ...customPages.map((p) => ["custom-" + p.id, p.title])];
     $("#grid").value = `${home.cols}x${home.rows}`;
     homeSetDirty(false);
+    // /editor?page=std:weather#home (from the settings page) opens that page
+    const want = new URLSearchParams(location.search).get("page");
+    const known = want === "home" || stdPages.some(([id]) => "std:" + id === want) || customPages.some((p) => p.id === want);
+    if (want && known) switchTo(want);
     showTab();
   } catch (err) {
     toast("Kunne ikke hente knapperne: " + err.message, true);

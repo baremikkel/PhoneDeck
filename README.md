@@ -178,9 +178,13 @@ What differs on Windows:
 
 ## Settings
 
-Open **<http://localhost:8765/settings>** on the PC (or tap *Menu* on the phone).
+Open **<http://localhost:8765/settings>** on the PC (or tap *Menu* on the phone). The menu
+on the left lists every section by category, and the search box (press `/`) shows only the
+settings that match, e.g. "token" or "vibrér".
 
-- **Sider** (pages): turn pages on and off, and choose their order.
+- **Sider** (pages): drag a page by its handle (⠿) to change the order you swipe through,
+  and turn pages on and off. Changes are saved at once. *Layout* opens the page in the
+  editor.
 - **Visning** (display): night dimming (your own hours), pixel shifting against burn-in,
   automatic full screen and the number of buttons per row.
 - **Extension settings**, grouped by the extension's category (AI, Musik, Udvikling …).
@@ -216,6 +220,13 @@ Open **<http://localhost:8765/settings>** on the PC (or tap *Menu* on the phone)
       The page shows your largest block in the last 30 days as a guide.
 
     A separate setting flips the donut to show used instead of remaining.
+  - **Vibrate when Claude is done:** run `py scripts/install-claude-hooks.py` (Linux:
+    `python3 …`) once. It adds a *Stop* and a *Notification* hook to Claude Code
+    (`~/.claude/settings.json`, your own hooks are kept; `--remove` takes them out). The
+    phone then vibrates and shows a short message when Claude has finished an answer or
+    waits for you (e.g. a permission). Only the event and the project folder's name are
+    sent, to PhoneDeck on this computer. Each can be switched off under *Claude Code*. The
+    phone can only vibrate while the dashboard is open and after it has been tapped once.
 
 ## Editor: pages and Stream Deck buttons
 

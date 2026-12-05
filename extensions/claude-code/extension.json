@@ -3,23 +3,151 @@
   "name": "Claude Code",
   "category": "AI",
   "description": "Tokenforbrug fra Claude Code på denne computer, din plans grænser (donut) og et heatmap over det seneste år.",
-  "page": {"title": "Claude", "layout": {"cols": 12, "rows": 6, "items": [{"type": "claude-code.window", "x": 0, "y": 0, "w": 7, "h": 3}, {"type": "claude-code.today", "x": 7, "y": 0, "w": 5, "h": 3}, {"type": "claude-code.hourly", "x": 0, "y": 3, "w": 7, "h": 3}, {"type": "claude-code.heatmap", "x": 7, "y": 3, "w": 5, "h": 3}]}},
+  "page": {
+    "title": "Claude",
+    "layout": {
+      "cols": 12,
+      "rows": 6,
+      "items": [
+        {
+          "type": "claude-code.window",
+          "x": 0,
+          "y": 0,
+          "w": 7,
+          "h": 3
+        },
+        {
+          "type": "claude-code.today",
+          "x": 7,
+          "y": 0,
+          "w": 5,
+          "h": 3
+        },
+        {
+          "type": "claude-code.hourly",
+          "x": 0,
+          "y": 3,
+          "w": 7,
+          "h": 3
+        },
+        {
+          "type": "claude-code.heatmap",
+          "x": 7,
+          "y": 3,
+          "w": 5,
+          "h": 3
+        }
+      ]
+    }
+  },
   "widgets": [
-    {"type": "claude", "name": "Claude-forbrug", "icon": "star"},
-    {"type": "donut", "name": "Claude-donut", "icon": "star"}
+    {
+      "type": "claude",
+      "name": "Claude-forbrug",
+      "icon": "star"
+    },
+    {
+      "type": "donut",
+      "name": "Claude-donut",
+      "icon": "star"
+    }
   ],
   "settings": [
-    {"key": "donut_mode", "label": "Donutten viser", "type": "select", "default": "left",
-     "options": [["left", "Hvad der er tilbage (fylder mindre, jo mere du bruger)"], ["used", "Hvad der er brugt (fylder mere, jo mere du bruger)"]]},
-    {"type": "info", "html": "<b>Plan-grænser via Claude Codes statusline</b> (anbefalet, Windows og Linux, intet login): kør <code>py scripts/install-claude-statusline.py</code> (Linux: <code>python3 …</code>) i PhoneDeck-mappen. Claude Code giver så selv 5-timers- og uge-tallene videre efter hvert svar. Tallene opdateres kun, mens du bruger Claude Code."},
-    {"key": "use_login", "label": "Brug også mit Claude Code-login", "type": "bool", "default": false,
-     "help": "Henter også tallene fra Anthropic med Claude Codes login, så de holdes opdateret, når du ikke bruger Claude Code. De nyeste tal fra statusline og login vinder. Virker kun hvor Claude Code CLI gemmer ~/.claude/.credentials.json (typisk Linux; ikke Claude desktop-appen). Tokenet sendes kun til api.anthropic.com og bliver aldrig gemt eller vist af PhoneDeck. Er det udløbet, beder PhoneDeck Claude Code om at forny det (uden at bruge tokens). Bruger et ikke-officielt endpoint, der kan ændre sig."},
-    {"key": "login_poll_min", "label": "Hent login-tal hvert (minutter)", "type": "number", "default": 2, "min": 1, "max": 60},
-    {"type": "status", "key": "plan_status"},
-    {"type": "info", "html": "Uden login bruges dit eget estimat herunder (input + output + cache skrevet fra Claude Code på denne computer). {block_hint}"},
-    {"key": "budget_5h", "label": "Grænse pr. 5-timers vindue (tokens)", "type": "number", "min": 1000, "max": 10000000000},
-    {"key": "budget_week", "label": "Grænse pr. uge (tokens, valgfri)", "type": "number", "min": 1000, "max": 10000000000},
-    {"key": "models_shown", "label": "Modeller vist i 'I dag'", "type": "number", "default": 4, "min": 1, "max": 10},
-    {"key": "scan_s", "label": "Læs Claude Codes logfiler hvert (sekunder)", "type": "number", "default": 15, "min": 5, "max": 300}
+    {
+      "key": "donut_mode",
+      "label": "Donutten viser",
+      "type": "select",
+      "default": "left",
+      "options": [
+        [
+          "left",
+          "Hvad der er tilbage (fylder mindre, jo mere du bruger)"
+        ],
+        [
+          "used",
+          "Hvad der er brugt (fylder mere, jo mere du bruger)"
+        ]
+      ]
+    },
+    {
+      "type": "info",
+      "html": "<b>Plan-grænser via Claude Codes statusline</b> (anbefalet, Windows og Linux, intet login): kør <code>py scripts/install-claude-statusline.py</code> (Linux: <code>python3 …</code>) i PhoneDeck-mappen. Claude Code giver så selv 5-timers- og uge-tallene videre efter hvert svar. Tallene opdateres kun, mens du bruger Claude Code."
+    },
+    {
+      "key": "use_login",
+      "label": "Brug også mit Claude Code-login",
+      "type": "bool",
+      "default": false,
+      "help": "Henter også tallene fra Anthropic med Claude Codes login, så de holdes opdateret, når du ikke bruger Claude Code. De nyeste tal fra statusline og login vinder. Virker kun hvor Claude Code CLI gemmer ~/.claude/.credentials.json (typisk Linux; ikke Claude desktop-appen). Tokenet sendes kun til api.anthropic.com og bliver aldrig gemt eller vist af PhoneDeck. Er det udløbet, beder PhoneDeck Claude Code om at forny det (uden at bruge tokens). Bruger et ikke-officielt endpoint, der kan ændre sig."
+    },
+    {
+      "key": "login_poll_min",
+      "label": "Hent login-tal hvert (minutter)",
+      "type": "number",
+      "default": 2,
+      "min": 1,
+      "max": 60
+    },
+    {
+      "type": "status",
+      "key": "plan_status"
+    },
+    {
+      "type": "info",
+      "html": "Uden login bruges dit eget estimat herunder (input + output + cache skrevet fra Claude Code på denne computer). {block_hint}"
+    },
+    {
+      "key": "budget_5h",
+      "label": "Grænse pr. 5-timers vindue (tokens)",
+      "type": "number",
+      "min": 1000,
+      "max": 10000000000
+    },
+    {
+      "key": "budget_week",
+      "label": "Grænse pr. uge (tokens, valgfri)",
+      "type": "number",
+      "min": 1000,
+      "max": 10000000000
+    },
+    {
+      "type": "info",
+      "html": "<b>Vibrér når Claude er færdig:</b> kør <code>py scripts/install-claude-hooks.py</code> (Linux: <code>python3 …</code>) i PhoneDeck-mappen én gang. Claude Code giver så PhoneDeck besked, når et svar er færdigt, eller når Claude venter på dig (fx en tilladelse). Kun hændelsen og projektmappens navn sendes – til PhoneDeck på denne computer. <code>--remove</code> tager det væk igen. Telefonen kan kun vibrere, mens dashboardet er åbent, og efter du har trykket på skærmen én gang."
+    },
+    {
+      "key": "vibrate_done",
+      "label": "Vibrér når Claude er færdig",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "vibrate_waiting",
+      "label": "Vibrér når Claude venter på dig",
+      "type": "bool",
+      "default": true,
+      "help": "Fx når Claude Code beder om lov til at køre en kommando."
+    },
+    {
+      "key": "notify_toast",
+      "label": "Vis også en besked på skærmen",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "models_shown",
+      "label": "Modeller vist i 'I dag'",
+      "type": "number",
+      "default": 4,
+      "min": 1,
+      "max": 10
+    },
+    {
+      "key": "scan_s",
+      "label": "Læs Claude Codes logfiler hvert (sekunder)",
+      "type": "number",
+      "default": 15,
+      "min": 5,
+      "max": 300
+    }
   ]
 }

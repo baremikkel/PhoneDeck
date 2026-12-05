@@ -202,9 +202,26 @@ function drawClaude(ext) {
     heatmap(c, cd.start, quartileLevels(cd.counts), css("--claude"), { counts: cd.counts, unit: "tokens" }));
 }
 
+// "Claude is done" / "Claude waits for you" from the Claude Code hook: vibrate once per event.
+// Events from before the page was opened don't count.
+let notifySeen = null;
+function notify(n, settings) {
+  if (!n) return;
+  if (notifySeen === null || n.n < notifySeen) { notifySeen = n.n; return; }
+  if (n.n === notifySeen) return;
+  notifySeen = n.n;
+  const done = n.event === "done";
+  if (settings[done ? "vibrate_done" : "vibrate_waiting"] === false) return;
+  if (document.visibilityState === "visible") navigator.vibrate?.(done ? [180, 90, 180] : [90, 60, 90, 60, 90]);
+  if (settings.notify_toast !== false) {
+    toast(`${done ? "✓ Claude er færdig" : "⏳ Claude venter på dig"}${n.project ? " · " + n.project : ""}`, 4000);
+  }
+}
+
 PhoneDeck.register("claude-code", {
   render(ext) {
     claudeLast = ext || {};
+    notify(claudeLast.notify, claudeLast.settings || {});
     const usage = claudeLast.usage || {};
     renderClaude(usage);
     renderDonut(usage, claudeLast.settings || {}, claudeLast.plan);

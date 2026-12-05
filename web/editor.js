@@ -524,15 +524,38 @@ const WIDGETS = {
   menu: ["Menu (indstillinger og editor)", "gear", "System"],
 };
 let home = null, homeDirty = false, selItem = -1, selStart = null;
-let editing = "home";          // "home" or the id of one of your own pages
+let editing = "home";          // "home", the id of one of your own pages, or "std:<page id>"
 let homeLayout = null;         // the saved home page (kept while a custom page is edited)
 let customPages = [];          // [{id, title, cols, rows, items}]
+let pageLayouts = {};          // standard pages you rearranged: {page id: grid}
+let stdPages = [];             // [[page id, title, default grid]] – System and the extensions' pages
 const isHome = () => editing === "home";
+const stdId = () => (editing.startsWith("std:") ? editing.slice(4) : null);
+const stdTitle = (id) => stdPages.find(([p]) => p === id)?.[1] || id;
+
+// The System page's built-in look, as a grid of the core elements
+const SYSTEM_LAYOUT = { cols: 12, rows: 6, items: [
+  { type: "cpu", x: 0, y: 0, w: 4, h: 6, show: ["cores", "legend"] },
+  { type: "gpu", x: 4, y: 0, w: 4, h: 6, show: ["details", "vramtxt", "legend"] },
+  { type: "ram", x: 8, y: 0, w: 4, h: 2 },
+  { type: "net", x: 8, y: 2, w: 4, h: 2 },
+  { type: "disk", x: 8, y: 4, w: 4, h: 2, show: ["uptime"] },
+] };
+// A page without a layout in its extension.json: its elements side by side
+function autoLayout(types) {
+  const n = types.length;
+  if (n <= 1) return { cols: 4, rows: 2, items: types.map((t) => ({ type: t, x: 0, y: 0, w: 4, h: 2 })) };
+  if (n === 3) return { cols: 6, rows: 3, items: types.map((t, i) => ({ type: t, x: i * 2, y: 0, w: 2, h: 3 })) };
+  if (n <= 4) { const w = 8 / n; return { cols: 8, rows: 4, items: types.map((t, i) => ({ type: t, x: i * w, y: 0, w, h: 4 })) }; }
+  const perRow = Math.ceil(n / 2), w = Math.floor(12 / perRow);
+  return { cols: 12, rows: 6, items: types.map((t, i) => ({ type: t, x: (i % perRow) * w, y: Math.floor(i / perRow) * 3, w, h: 3 })) };
+}
 
 function homeSetDirty(v = true) {
   homeDirty = v;
   $("#home-save").disabled = !v;
-  $("#home-save").textContent = v ? (isHome() ? "Gem forside" : "Gem side") : "Gemt ✓";
+  if (stdId()) $("#home-reset").disabled = !pageLayouts[stdId()] && !v;
+  $("#home-save").textContent = v ? (isHome() ? "Gem forside" : "Gem side") : (stdId() && !pageLayouts[stdId()] ? "Standardlayout" : "Gemt ✓");
 }
 function occupied(except = -1) {
   const m = new Set();
@@ -732,20 +755,56 @@ function elementOptions(it) {
       if (!opts.some(([k]) => k === key)) opts.push([key, p.dataset.optName || key]);
     }
   }
+  // parts that are off unless turned on: [key, name, true]
+  for (const p of card.querySelectorAll("[data-opt-off]")) {
+    for (const key of p.dataset.optOff.split(" ")) {
+      if (!opts.some(([k]) => k === key)) opts.push([key, p.dataset.optName || key, true]);
+    }
+  }
   return opts;
 }
+function elementSettingsOf(it) {
+  const html = $("#preview-frame")?.contentWindow?.PhoneDeck?.widgetHTML?.(it.type) || "";
+  const card = new DOMParser().parseFromString(html, "text/html").body.firstElementChild;
+  try { return JSON.parse(card?.dataset.settings || "[]"); } catch { return []; }
+}
+function renderSelSets(it) {
+  const defs = elementSettingsOf(it);
+  $("#sel-sets-wrap").hidden = !defs.length;
+  $("#sel-sets").replaceChildren(...defs.map((d) => {
+    const l = document.createElement("label");
+    const sel = document.createElement("select");
+    sel.dataset.set = d.key;
+    sel.append(...d.choices.map(([v, name]) => Object.assign(document.createElement("option"), { value: v, textContent: name })));
+    sel.value = it.set?.[d.key] ?? d.default;
+    l.append(d.name, sel);
+    return l;
+  }));
+}
+$("#sel-sets").addEventListener("change", (e) => {
+  const it = home.items[selItem];
+  const key = e.target.dataset.set;
+  if (!it || !key) return;
+  const d = elementSettingsOf(it).find((x) => x.key === key);
+  const set = { ...(it.set || {}) };
+  if (d && e.target.value === d.default) delete set[key]; else set[key] = e.target.value;
+  if (Object.keys(set).length) it.set = set; else delete it.set;
+  homeSetDirty(); renderHomeGrid();
+});
 function renderSelOpts() {
   const it = home.items[selItem];
   if (!it) return;
   const box = $("#sel-opts");
   const opts = elementOptions(it);
-  box.replaceChildren(...opts.map(([key, name]) => {
+  box.replaceChildren(...opts.map(([key, name, off]) => {
     const l = document.createElement("label");
-    const c = Object.assign(document.createElement("input"), { type: "checkbox", checked: !it.hide?.includes(key) });
+    const c = Object.assign(document.createElement("input"), { type: "checkbox", checked: off ? !!it.show?.includes(key) : !it.hide?.includes(key) });
     c.dataset.opt = key;
+    if (off) c.dataset.off = "1";
     l.append(c, " " + name);
     return l;
   }));
+  renderSelSets(it);
   if (["button", "goto", "menu"].includes(it.type)) {
     const l = document.createElement("label");
     const c = Object.assign(document.createElement("input"), { type: "checkbox", checked: !!it.invisible });
@@ -760,7 +819,11 @@ $("#sel-opts").addEventListener("change", (e) => {
   const c = e.target;
   if (!it || c.type !== "checkbox") return;
   if (c.dataset.invisible) { if (c.checked) it.invisible = true; else delete it.invisible; }
-  else {
+  else if (c.dataset.off) {
+    const show = new Set(it.show || []);
+    if (c.checked) show.add(c.dataset.opt); else show.delete(c.dataset.opt);
+    if (show.size) it.show = [...show]; else delete it.show;
+  } else {
     const hide = new Set(it.hide || []);
     if (c.checked) hide.delete(c.dataset.opt); else hide.add(c.dataset.opt);
     if (hide.size) it.hide = [...hide]; else delete it.hide;
@@ -803,7 +866,7 @@ function renderPickers() {
   }
   const order = [...cats.keys()].sort((a, b) => (a === "System" ? -1 : b === "System" ? 1 : a === "Andet" ? 1 : b === "Andet" ? -1 : 0));
   // "Gå til side": a button that switches the phone to that page
-  const gotos = navPagesAll().filter(([id]) => !(isHome() ? id === "overview" : id === "custom-" + editing))
+  const gotos = navPagesAll().filter(([id]) => id !== currentPageId())
     .map(([id, name]) => pickerButton(name, { kind: "builtin", value: navIcon(id) },
       () => addWidget("goto", { page: id }), { type: "goto", page: id }));
   $("#widget-list").replaceChildren(...order.map((c) => catBlock(c, cats.get(c))), catBlock("Gå til side", gotos));
@@ -839,33 +902,49 @@ $("#home-save").onclick = async () => {
     if (isHome()) {
       const r = await api("/api/settings", { ui: { home } });
       home = homeLayout = r.settings.ui.home;
+    } else if (stdId()) {
+      const r = await api("/api/settings", { ui: { page_layouts: { ...pageLayouts, [stdId()]: home } } });
+      pageLayouts = r.settings.ui.page_layouts || {};
+      home = structuredClone(pageLayouts[stdId()]);
     } else {
       const pages = customPages.map((p) => (p.id === editing ? { ...p, ...home } : p));
       const r = await api("/api/settings", { ui: { custom_pages: pages } });
       customPages = r.settings.ui.custom_pages;
       home = structuredClone(customPages.find((p) => p.id === editing));
     }
-    homeSetDirty(false); renderHomeGrid();
-    toast("Forsiden er gemt – telefonen er opdateret");
+    homeSetDirty(false); renderPageSelect(); renderHomeGrid();
+    toast(isHome() ? "Forsiden er gemt – telefonen er opdateret" : "Siden er gemt – telefonen er opdateret");
   } catch (err) { toast(err.message, true); }
 };
 // ---------- your own pages ----------
 function renderPageSelect() {
   const sel = $("#page-select");
+  const group = (label, opts) => {
+    const g = Object.assign(document.createElement("optgroup"), { label });
+    g.append(...opts);
+    return g;
+  };
+  const opt = (value, textContent) => Object.assign(document.createElement("option"), { value, textContent });
   sel.replaceChildren(
-    Object.assign(document.createElement("option"), { value: "home", textContent: "Forside" }),
-    ...customPages.map((p) => Object.assign(document.createElement("option"), { value: p.id, textContent: p.title })),
-    Object.assign(document.createElement("option"), { value: "__new", textContent: "+ Ny side …" }));
+    opt("home", "Forside"),
+    group("Standardsider", stdPages.map(([id, title]) => opt("std:" + id, title + (pageLayouts[id] ? " (ændret)" : "")))),
+    group("Dine sider", [...customPages.map((p) => opt(p.id, p.title)), opt("__new", "+ Ny side …")]));
   sel.value = editing;
-  $("#page-rename").hidden = $("#page-delete").hidden = isHome();
+  $("#page-rename").hidden = $("#page-delete").hidden = isHome() || !!stdId();
   if ($("#page-nav")) renderPageNav();
-  $("#home-reset").hidden = !isHome();
+  $("#home-reset").hidden = !isHome() && !stdId();
+  $("#home-reset").textContent = isHome() ? "Standardforside" : "Standardlayout";
+  $("#home-reset").disabled = !!stdId() && !pageLayouts[stdId()] && !homeDirty;
+  $("#std-hint").hidden = !stdId();
+}
+function stdLayout(id) {
+  return structuredClone(pageLayouts[id] || stdPages.find(([p]) => p === id)?.[2] || autoLayout([]));
 }
 function switchTo(id) {
   if (homeDirty && !confirm("Du har ændringer, der ikke er gemt. Skift alligevel?")) { renderPageSelect(); return; }
   editing = id;
   previewPage = null;
-  home = structuredClone(isHome() ? homeLayout : customPages.find((p) => p.id === id));
+  home = isHome() ? structuredClone(homeLayout) : stdId() ? stdLayout(stdId()) : structuredClone(customPages.find((p) => p.id === id));
   $("#grid").value = `${home.cols}x${home.rows}`;
   selItem = -1; selStart = null;
   homeSetDirty(false); renderPageSelect(); renderHomeGrid(); showPanel();
@@ -903,7 +982,23 @@ $("#page-delete").onclick = async () => {
   } catch (err) { toast(err.message, true); }
 };
 
-$("#home-reset").onclick = () => {
+$("#home-reset").onclick = async () => {
+  if (stdId()) {
+    const id = stdId();
+    if (!confirm(`Giv "${stdTitle(id)}" dens oprindelige layout tilbage? Dine ændringer af siden forsvinder.`)) return;
+    try {
+      const layouts = { ...pageLayouts };
+      delete layouts[id];
+      const r = await api("/api/settings", { ui: { page_layouts: layouts } });
+      pageLayouts = r.settings.ui.page_layouts || {};
+      home = stdLayout(id);
+      $("#grid").value = `${home.cols}x${home.rows}`;
+      selItem = -1; selStart = null;
+      homeSetDirty(false); renderPageSelect(); renderHomeGrid(); showPanel();
+      toast(`${stdTitle(id)} har sit oprindelige layout igen`);
+    } catch (err) { toast(err.message, true); }
+    return;
+  }
   if (!confirm("Erstat forsiden med standardforsiden?")) return;
   home = { cols: 8, rows: 4, items: [
     { type: "cpu", x: 0, y: 0, w: 2, h: 3 }, { type: "gpu", x: 2, y: 0, w: 2, h: 3 },
@@ -936,10 +1031,13 @@ function navPagesAll() {
     .filter(([id]) => !shown.some(([s]) => s === id));
   return [...shown, ...rest];
 }
+function currentPageId() {
+  return isHome() ? "overview" : stdId() || "custom-" + editing;
+}
 function currentNav() {
   if (previewPage) return previewPage;
   if (location.hash !== "#home") return "buttons";
-  return isHome() ? "overview" : "custom-" + editing;
+  return currentPageId();
 }
 function renderPageNav() {
   const now = currentNav();
@@ -956,8 +1054,8 @@ function renderPageNav() {
 }
 function goToPage(id) {
   if (id === "buttons") { previewPage = null; location.hash = "#deck"; showTab(); return; }
-  if (id === "overview" || id.startsWith("custom-")) {
-    const target = id === "overview" ? "home" : id.slice(7);
+  if (id === "overview" || id.startsWith("custom-") || stdPages.some(([p]) => p === id)) {
+    const target = id === "overview" ? "home" : id.startsWith("custom-") ? id.slice(7) : "std:" + id;
     if (target !== editing) switchTo(target);
     if (editing !== target) return;  // cancelled because of unsaved changes
     previewPage = null;
@@ -1020,6 +1118,10 @@ function sendPreview() {
     } else if (isHome()) {
       msg.page = "p-overview";
       msg.home = home;
+    } else if (stdId()) {
+      // the page's own markup until you change something or have saved a layout of your own
+      msg.page = "p-" + stdId();
+      msg.std = { id: stdId(), layout: homeDirty || pageLayouts[stdId()] ? home : null };
     } else {
       const meta = customPages.find((p) => p.id === editing) || {};
       msg.page = "p-custom-" + editing;
@@ -1048,6 +1150,14 @@ $("#preview-frame").addEventListener("load", () => setTimeout(sendPreview, 1500)
     }
     home = homeLayout = st.settings.ui.home;
     customPages = st.settings.ui.custom_pages || [];
+    pageLayouts = st.settings.ui.page_layouts || {};
+    stdPages = [["system", "System", SYSTEM_LAYOUT],
+      ...(st.extensions || []).filter((e) => e.page).map((e) => {
+        const types = (e.widgets || []).filter((w) => w.type.startsWith(e.id + ".")).map((w) => w.type);
+        const lay = e.page.layout || autoLayout(types);
+        // leave out elements from extensions that aren't installed (e.g. Spotify's next-song bar)
+        return [e.id, e.page.title || e.name, { ...lay, items: lay.items.filter((it) => WIDGETS[it.type]) }];
+      })];
     uiPages = st.settings.ui.pages || []; uiHidden = st.settings.ui.hidden || [];
     renderPageSelect();
     PAGE_TARGETS = [...PAGE_TARGETS,

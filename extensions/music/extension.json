@@ -3,7 +3,7 @@
   "name": "Musik",
   "category": "Musik",
   "description": "Hvad der spiller (Spotify, browser, VLC … via MPRIS), afspilningsknapper, afspillerens egen lydstyrke og en visualizer.",
-  "page": {"title": "Musik"},
+  "page": {"title": "Musik", "layout": {"cols": 12, "rows": 6, "items": [{"type": "music.player", "x": 0, "y": 0, "w": 12, "h": 5}, {"type": "spotify.next", "x": 0, "y": 5, "w": 12, "h": 1}]}},
   "widgets": [{"type": "media", "name": "Musik", "icon": "play"}],
   "settings": [
     {"type": "info", "html": "Lydstyrken på musiksiden ændrer kun afspillerens egen lydstyrke – ikke resten af computeren."},

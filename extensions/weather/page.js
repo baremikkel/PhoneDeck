@@ -56,7 +56,7 @@ function render(d) {
   if (key !== daysKey) {
     daysKey = key;
     const lo = Math.min(...d.days.map((x) => x.min)), hi = Math.max(...d.days.map((x) => x.max));
-    $$("[data-wx-days]").forEach((box) => box.replaceChildren(...d.days.map((day, i) => {
+    $$("[data-wx-days]").forEach((box) => box.replaceChildren(...d.days.slice(0, +settingOf(box, "days", 7)).map((day, i) => {
       const row = document.createElement("div");
       row.className = "wx-day";
       const ic = Object.assign(document.createElement("i"), { className: "ic" });
@@ -75,6 +75,11 @@ function render(d) {
       return row;
     })));
   }
+  $$("[data-wx-days]").forEach((box) => {
+    const t = box.closest(".card")?.querySelector("[data-wx-days-title]");
+    const n = Math.min(d.days.length, +settingOf(box, "days", 7));
+    if (t) t.textContent = `${n} dage`;
+  });
   drawHours();
 }
 
@@ -84,7 +89,10 @@ function drawHours() {
   $$("canvas[data-wx-hours]").forEach((cv) => {
     const [ctx, w, h] = prep(cv);
     if (!ctx || !d?.hours?.length) return;
-    const hours = d.hours;  // as many as set under Indstillinger → Vejr
+    // as many as the element asks for (and Indstillinger → Vejr fetched)
+    const hours = d.hours.slice(0, +settingOf(cv, "hours", 24));
+    const t = cv.closest(".card")?.querySelector("[data-wx-hours-title]");
+    if (t) t.textContent = `Næste ${hours.length} timer`;
     const temps = hours.map((x) => x.temp);
     const lo = Math.min(...temps) - 1, hi = Math.max(...temps) + 1;
     const top = 16, bottom = h - 16, rainH = Math.min(30, (bottom - top) * 0.3);
@@ -103,7 +111,7 @@ function drawHours() {
     hours.forEach((hr, i) => (i ? ctx.lineTo(x(i), y(hr.temp)) : ctx.moveTo(x(i), y(hr.temp))));
     ctx.stroke();
     // labels every 3 hours (fewer on narrow boxes)
-    const every = w < 260 ? 6 : 3;
+    const every = Math.max(1, Math.round(hours.length / Math.max(2, Math.floor(w / 40))));
     ctx.font = "11px system-ui, sans-serif";
     ctx.textAlign = "center";
     hours.forEach((hr, i) => {

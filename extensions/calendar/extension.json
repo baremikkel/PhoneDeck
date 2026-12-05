@@ -3,7 +3,7 @@
   "name": "Kalender",
   "category": "Hjem",
   "description": "Dagens program, næste begivenhed med nedtælling og de kommende dage fra op til tre kalendere (ICS-link fra Google, Outlook, iCloud …).",
-  "page": {"title": "Kalender"},
+  "page": {"title": "Kalender", "layout": {"cols": 8, "rows": 4, "items": [{"type": "calendar.next", "x": 0, "y": 0, "w": 3, "h": 4}, {"type": "calendar.agenda", "x": 3, "y": 0, "w": 5, "h": 4}]}},
   "settings": [
     {"type": "info", "html": "Indsæt kalenderens <b>hemmelige ICS-adresse</b>. Google: Kalenderindstillinger → din kalender → <i>Hemmelig adresse i iCal-format</i>. Outlook: Indstillinger → Kalender → Delte kalendere → <i>Udgiv en kalender</i> (ICS). Linket gemmes kun på denne computer og vises ikke igen."},
     {"key": "url1", "label": "Kalender 1 (ICS-link)", "type": "secret"},

@@ -6,23 +6,28 @@ const act = (name, body) => PhoneDeck.action("spotify", name, body);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const icon = (name) => { const i = el("i", { className: "ic" }); drawIcon(i, name); return i; };
 
-// next-song bar and ❤ on the music page (if the music extension is installed)
-const musicPage = $("#p-music");
-if (musicPage) {
-  const t = document.createElement("template");
-  t.innerHTML = `<button class="card next-bar" data-queue-open>
+// next-song bar on the music page (if the music extension is installed) – also an element
+// you can place on any page – and ❤ in every big player
+const NEXT_BAR = `<button class="card next-bar" data-queue-open>
         <img data-next-art alt="" hidden>
         <span class="next-txt"><small data-b="q.lbl">Næste</small><span data-b="q.next">–</span></span>
         <i class="ic" data-icon="queue"></i>
-      </button>`;
+      </button>`;  // static markup
+const musicPage = $("#p-music");
+if (musicPage) {
+  const t = document.createElement("template");
+  t.innerHTML = NEXT_BAR;
   musicPage.prepend(t.content.firstElementChild);
-  const controls = $(".big-media .controls", musicPage);
-  if (controls) {
+}
+function addLikeButtons() {
+  for (const controls of $$(".big-media .controls")) {
+    if (controls.querySelector("[data-sp-like]")) continue;
     const like = el("button", { className: "sp-like", ariaLabel: "Like sangen (Spotify)", hidden: true }, icon("heart"));
     like.dataset.spLike = "";
     controls.append(like);
   }
 }
+addLikeButtons();
 document.body.append(el("div", { id: "queue", className: "sheet", hidden: true }));
 $("#queue").innerHTML = `
     <div class="sheet-card sp-sheet">
@@ -55,18 +60,18 @@ function trackRow(t, i, extra) {
 // ---------- next song + queue ----------
 let queueKey = "";
 function renderSpotify(sp) {
-  const img = $("img[data-next-art]");
-  const like = $("[data-sp-like]");
+  const imgs = $$("img[data-next-art]");
+  const likes = $$("[data-sp-like]");
   $(".sp-reconnect").hidden = !(sp?.connected && sp.reconnect);
   if (!sp || !sp.connected) {
     setText("q.lbl", "Næste sang");
     setText("q.next", sp?.configured ? "Tryk for at forbinde Spotify på computeren"
       : "Tryk for at sætte Spotify-køen op på computeren");
-    if (img) img.hidden = true;
-    if (like) like.hidden = true;
+    imgs.forEach((img) => { img.hidden = true; });
+    likes.forEach((like) => { like.hidden = true; });
     return;
   }
-  if (like) {
+  for (const like of likes) {
     like.hidden = !(sp.current?.uri || "").startsWith("spotify:track:");
     like.classList.toggle("liked", !!sp.liked);
     drawIcon(like.querySelector(".ic"), sp.liked ? "heartFill" : "heart");
@@ -74,7 +79,7 @@ function renderSpotify(sp) {
   const n = sp.next;
   setText("q.lbl", `Næste · ${sp.queue?.length || 0} i kø`);
   setText("q.next", n ? `${n.title} – ${n.artist}` : "Køen er tom");
-  if (img) { if (n?.art) { if (img.getAttribute("src") !== n.art) img.src = n.art; img.hidden = false; } else img.hidden = true; }
+  for (const img of imgs) { if (n?.art) { if (img.getAttribute("src") !== n.art) img.src = n.art; img.hidden = false; } else img.hidden = true; }
   setText("q.count", tab === "queue" ? `${sp.queue?.length || 0} sange` : "");
   const key = JSON.stringify(sp.queue);
   if (key === queueKey) return;
@@ -176,5 +181,7 @@ PhoneDeck.register("spotify", {
     spLast = ext;
     renderSpotify(ext);
   },
+  rebuilt() { addLikeButtons(); if (spLast) renderSpotify(spLast); },
+  widgets: { "spotify.next": NEXT_BAR },
 });
 })();

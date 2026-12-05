@@ -28,10 +28,11 @@
         </div>
         <div class="models" data-models data-opt="models" data-opt-name="Modeller"></div>
       </div>
-      <div class="card c-chart" style="--accent: var(--claude)" data-widget="hourly" data-widget-name="Sidste 24 timer">
-        <header><span class="label">Sidste 24 timer</span><span class="sub">tokens pr. time</span></header>
-        <canvas class="bars" data-chart="claude"></canvas>
-        <div class="sub tiny axis" data-opt="axis" data-opt-name="Tidsakse"><span>-24 t</span><span>-12 t</span><span>nu</span></div>
+      <div class="card c-chart" style="--accent: var(--claude)" data-widget="hourly" data-widget-name="Forbrugsgraf (uge eller døgn)"
+        data-settings='[{"key": "range", "name": "Periode", "default": "7d", "choices": [["7d", "7 dage – pr. dag"], ["7d6", "7 dage – pr. 6 timer"], ["24h", "24 timer – pr. time"]]}]'>
+        <header><span class="label" data-claude-title>Sidste 7 dage</span><span class="sub" data-claude-unit data-opt="unit" data-opt-name="Enhed">tokens pr. dag</span></header>
+        <canvas class="bars" data-chart="claude" title="Tryk på en søjle for at se tallet"></canvas>
+        <div class="sub tiny axis" data-claude-axis data-opt="axis" data-opt-name="Tidsakse"></div>
       </div>
       <div class="card heat c-heat" style="--accent: var(--claude)" data-widget="heatmap" data-widget-name="Claude-heatmap (år)">
         <header>

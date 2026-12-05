@@ -3,7 +3,7 @@
   "name": "Skrivebord (GNOME)",
   "category": "System",
   "description": "Kontakter til nattelys (og hvor varmt det er), forstyr ikke og mørkt/lyst tema i GNOME.",
-  "page": {"title": "Skrivebord"},
+  "page": {"title": "Skrivebord", "layout": {"cols": 4, "rows": 2, "items": [{"type": "desktop.toggles", "x": 0, "y": 0, "w": 4, "h": 2}]}},
   "platforms": ["linux"],
   "settings": [
     {"type": "info", "html": "Bruger GNOMEs egne indstillinger (<code>gsettings</code>) – det samme som Indstillinger-programmet. Virker i GNOME og Ubuntu."}

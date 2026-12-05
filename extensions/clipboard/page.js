@@ -36,7 +36,8 @@ function render() {
         b.dataset.clipId = i.id;
         return b;
       }) : [el("div", { className: "clip-empty", textContent: "Kopiér noget på PC'en, så dukker det op her" })];
-    $$("[data-clip-list]").forEach((box) => box.replaceChildren(...rows.map((r) => r.cloneNode(true))));
+    const limit = (box) => { const n = settingOf(box, "count", "all"); return n === "all" ? Infinity : +n; };
+    $$("[data-clip-list]").forEach((box) => box.replaceChildren(...rows.slice(0, limit(box)).map((r) => r.cloneNode(true))));
   }
   const shots = cb?.shots || [];
   setText("clip.shots", shots.length ? `${shots.length} nyeste` : "");
@@ -49,7 +50,8 @@ function render() {
     b.dataset.shot = s.name;
     return b;
   });
-  $$("[data-shot-grid]").forEach((g) => g.replaceChildren(...(tiles.length ? tiles.map((t) => t.cloneNode(true))
+  const most = (g) => { const n = settingOf(g, "count", "all"); return n === "all" ? Infinity : +n; };
+  $$("[data-shot-grid]").forEach((g) => g.replaceChildren(...(tiles.length ? tiles.slice(0, most(g)).map((t) => t.cloneNode(true))
     : [el("div", { className: "clip-empty", textContent: "Ingen skærmbilleder fundet" })])));
 }
 

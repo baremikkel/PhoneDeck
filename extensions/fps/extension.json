@@ -3,7 +3,7 @@
   "name": "FPS",
   "category": "System",
   "description": "Et speedometer over billedhastigheden (FPS) på computeren – til spil og alt andet på skærmen – med gennemsnit og laveste værdi.",
-  "page": {"title": "FPS"},
+  "page": {"title": "FPS", "layout": {"cols": 12, "rows": 6, "items": [{"type": "fps.gauge", "x": 0, "y": 0, "w": 7, "h": 6}, {"type": "fps.graph", "x": 7, "y": 0, "w": 5, "h": 6}]}},
   "settings": [
     {"key": "max", "label": "Speedometerets top", "type": "select", "default": "auto",
      "options": [["auto", "Skærmens opdateringsfrekvens"], ["60", "60"], ["120", "120"], ["144", "144"], ["165", "165"], ["240", "240"], ["360", "360"]]},

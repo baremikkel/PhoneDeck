@@ -3,7 +3,7 @@
   "name": "Batterier",
   "category": "System",
   "description": "Batteriet i dit headset, din mus, dit tastatur og dine controllere (via UPower) – og telefonens eget batteri.",
-  "page": {"title": "Batterier"},
+  "page": {"title": "Batterier", "layout": {"cols": 4, "rows": 2, "items": [{"type": "battery.devices", "x": 0, "y": 0, "w": 4, "h": 2}]}},
   "platforms": ["linux"],
   "settings": [
     {"key": "warn", "label": "Advar under (%)", "type": "number", "default": 20, "min": 5, "max": 50},

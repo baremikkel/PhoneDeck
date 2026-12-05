@@ -120,13 +120,13 @@ body.stack #p-overview {
   grid-template-rows: 1fr 1fr auto;
   grid-template-areas: "cpu media claude" "gpu media claude" "sys sys sys";
 }
-body.stack #p-system {
+body.stack #p-system:not(.grid-page) {
   grid-template-columns: 2.2fr 1fr;
   grid-template-rows: repeat(6, 1fr);
   grid-template-areas: "cpu mem" "cpu mem" "cpu net" "gpu net" "gpu disk" "gpu disk";
 }
-body.stack #p-system .big.xl { font-size: 40px; }
-body.stack #p-system .a-cpu .row, body.stack #p-system .a-gpu .row { align-items: center; }
+body.stack #p-system:not(.grid-page) .big.xl { font-size: 40px; }
+body.stack #p-system:not(.grid-page) .a-cpu .row, body.stack #p-system:not(.grid-page) .a-gpu .row { align-items: center; }
 
 header .grow { flex: 1; min-width: 0; }
 button.mini { min-width: 0; min-height: 0; width: 26px; height: 22px; padding: 0; border-radius: 7px; display: grid; place-items: center; font-size: 15px; color: var(--muted); background: transparent; }
@@ -139,7 +139,6 @@ button.mini { min-width: 0; min-height: 0; width: 26px; height: 22px; padding: 0
 }
 .c-heat { grid-area: heat; }
 #p-buttons { grid-template-columns: 1fr; }
-#p-github { grid-template-columns: 1fr; grid-template-rows: 1fr; }
 
 /* ---------- portrait: each page scrolls vertically ---------- */
 @media (orientation: portrait) {
@@ -194,6 +193,7 @@ small { color: var(--muted); font-size: 11px; margin-left: 3px; }
 .bar i, .progress i { display: block; height: 100%; width: 0; background: var(--accent, var(--muted)); border-radius: 3px; transition: width .6s; }
 .progress i { background: var(--media); transition: width 1s linear; }
 .axis { display: flex; justify-content: space-between; }
+.axis.even { display: grid; text-align: center; gap: 2px; }
 
 /* per-core bars */
 .cores { display: flex; gap: 3px; height: 46px; align-items: flex-end; flex: none; }
@@ -339,10 +339,10 @@ body.dim #pager { filter: brightness(.35); }
   .donut-center b { font-size: 18px; }
 }
 /* stacked CPU/GPU: make the right column fit */
-body.stack #p-system .a-disk .bar { display: none; }
-body.stack #p-system .kv { font-size: 14px; gap: 0 12px; }
-body.stack #p-system .cores { height: 22px; }
-body.stack #p-system .legend { display: none; }
+body.stack #p-system:not(.grid-page) .a-disk .bar { display: none; }
+body.stack #p-system:not(.grid-page) .kv { font-size: 14px; gap: 0 12px; }
+body.stack #p-system:not(.grid-page) .cores { height: 22px; }
+body.stack #p-system:not(.grid-page) .legend { display: none; }
 
 /* ---------- Stream Deck tiles: high contrast, optional colour, "running" marker ---------- */
 .tile {
@@ -518,6 +518,11 @@ body.stack .grid-page { grid-template-areas: none !important; }
   .c-stats .kv.col { flex-direction: row; gap: 4px 18px; }
   .c-stats .kv.col > div:nth-child(-n+3) { display: block; }
 }
+/* wide and medium: the numbers side by side leave room for the top models */
+@container (min-height: 150px) and (max-height: 240px) and (min-width: 300px) {
+  .c-stats .models { display: flex; overflow: hidden; }
+  .c-stats .models > div:nth-child(n+3) { display: none; }
+}
 @container (max-width: 130px) { .c-chart > header .sub, .c-chart .axis { display: none; } }
 
 /* small player widget: the cover never grows taller than the box */
@@ -555,7 +560,7 @@ body.stack .grid-page { grid-template-areas: none !important; }
 .tile.invisible:active { opacity: .15; }
 .grid-page > .hide-header > header, .grid-page > .hide-header > .noheader-hide { display: none; }
 .grid-page > .hide-frame { background: transparent; border-color: transparent; }
-[data-opt].opt-hidden { display: none !important; }
+.opt-hidden { display: none !important; }
 
 /* Claude donut: numbers that could not be refreshed are shown faded */
 .donut.stale canvas { opacity: .45; }

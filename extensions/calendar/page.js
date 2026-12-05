@@ -48,19 +48,27 @@ function renderList() {
   const key = JSON.stringify(evs.map((e) => [e.title, e.start, e.end])) + Math.floor(now / 60);
   if (key === listKey) return;
   listKey = key;
-  const rows = [];
+  const rows = [];  // [node, day number from today]
   let lastDay = "";
+  const midnight = new Date().setHours(0, 0, 0, 0) / 1000;
   for (const e of evs) {
-    const day = dayName(Math.max(e.start, now));
-    if (day !== lastDay) { rows.push(el("div", { className: "cal-day", textContent: day })); lastDay = day; }
+    const at = Math.max(e.start, now);
+    const dayNo = Math.floor((at - midnight) / 86400);
+    const day = dayName(at);
+    if (day !== lastDay) { rows.push([el("div", { className: "cal-day", textContent: day }), dayNo]); lastDay = day; }
     const row = el("div", { className: "cal-ev" + (e.start <= now ? " now" : "") });
     row.style.setProperty("--c", e.colour);
     row.append(el("span", { className: "cal-time", textContent: e.all_day ? "hele dagen" : hm(e.start) }),
       el("span", { className: "cal-title" }, e.title, e.location ? el("small", { textContent: " · " + e.location }) : ""));
-    rows.push(row);
+    rows.push([row, dayNo]);
   }
-  if (!rows.length) rows.push(el("div", { className: "cal-empty", textContent: cal?.setup ? "Indsæt et ICS-link under Indstillinger → Kalender" : "Ingen begivenheder" }));
-  $$("[data-cal-list]").forEach((box) => box.replaceChildren(...rows.map((r) => r.cloneNode(true))));
+  const empty = () => el("div", { className: "cal-empty", textContent: cal?.setup ? "Indsæt et ICS-link under Indstillinger → Kalender" : "Ingen begivenheder" });
+  // each agenda element shows as many days ahead as it is set to
+  $$("[data-cal-list]").forEach((box) => {
+    const ahead = settingOf(box, "ahead", "all");
+    const mine = rows.filter(([, n]) => ahead === "all" || n < +ahead).map(([r]) => r.cloneNode(true));
+    box.replaceChildren(...(mine.length ? mine : [empty()]));
+  });
 }
 
 PhoneDeck.register("calendar", {

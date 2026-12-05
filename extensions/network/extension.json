@@ -3,7 +3,7 @@
   "name": "Netværk",
   "category": "System",
   "description": "Ping og forbindelse, lokal og offentlig IP, og VPN (Tailscale, WireGuard, NetworkManager-VPN) til og fra.",
-  "page": {"title": "Netværk"},
+  "page": {"title": "Netværk", "layout": {"cols": 12, "rows": 6, "items": [{"type": "network.ping", "x": 0, "y": 0, "w": 7, "h": 6}, {"type": "network.addresses", "x": 7, "y": 0, "w": 5, "h": 3}, {"type": "network.vpn", "x": 7, "y": 3, "w": 5, "h": 3}]}},
   "settings": [
     {"key": "host", "label": "Ping til", "type": "text", "default": "1.1.1.1", "placeholder": "fx 1.1.1.1 eller din router",
      "pattern": "[A-Za-z0-9.:-]{1,100}", "pattern_help": "et værtsnavn eller en IP-adresse"},

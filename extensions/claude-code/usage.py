@@ -140,6 +140,8 @@ class ClaudeUsage:
         today, last5h, last7d = empty(), empty(), empty()
         models: dict[str, int] = {}
         hourly = [0] * 24  # tokens (input+output+cache write) per hour, oldest first
+        week_hourly = [0] * 168  # the same for the last 7 × 24 hours
+        days7 = {(datetime.now().date() - timedelta(days=6 - i)).isoformat(): 0 for i in range(7)}
         window_start = None  # start of the current 5-hour block
         block_tokens = 0
         block_max = 0  # biggest 5-hour block in the last 30 days (for reference)
@@ -158,6 +160,12 @@ class ClaudeUsage:
             age_h = int((now - epoch) // 3600)
             if 0 <= age_h < 24:
                 hourly[23 - age_h] += inp + out + cw
+            if 0 <= age_h < 168:
+                week_hourly[167 - age_h] += inp + out + cw
+            if epoch >= week:
+                day = datetime.fromtimestamp(epoch).date().isoformat()
+                if day in days7:
+                    days7[day] += inp + out + cw
             # Claude's usage limits reset in 5-hour blocks starting at the first message
             if window_start is None or epoch >= window_start + 5 * 3600:
                 window_start = epoch - (epoch % 3600)
@@ -178,6 +186,8 @@ class ClaudeUsage:
             "last7d": last7d,
             "models": dict(sorted(models.items(), key=lambda kv: -kv[1])),
             "hourly": hourly,
+            "week_hourly": week_hourly,
+            "days7": [{"date": d, "tokens": t} for d, t in days7.items()],  # calendar days, oldest first
             "block_reset_in": reset_in,
             "block_used": block_used,
             "block_max": block_max,

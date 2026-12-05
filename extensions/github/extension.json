@@ -2,13 +2,98 @@
   "id": "github",
   "name": "GitHub",
   "category": "Udvikling",
-  "description": "Dit GitHub-bidrags-heatmap fra den offentlige profilside (intet token).",
-  "page": {"title": "GitHub"},
-  "widgets": [{"type": "github", "name": "GitHub (kompakt)", "icon": "globe"}],
+  "description": "Dit GitHub-bidrags-heatmap fra den offentlige profilside og de repos, du har committet til (private med dit eget token).",
+  "page": {
+    "title": "GitHub",
+    "layout": {
+      "cols": 12,
+      "rows": 6,
+      "items": [
+        {
+          "type": "github.heatmap",
+          "x": 0,
+          "y": 0,
+          "w": 8,
+          "h": 6
+        },
+        {
+          "type": "github.repos",
+          "x": 8,
+          "y": 0,
+          "w": 4,
+          "h": 6
+        }
+      ]
+    }
+  },
+  "widgets": [
+    {
+      "type": "github",
+      "name": "GitHub (kompakt)",
+      "icon": "globe"
+    }
+  ],
   "settings": [
-    {"key": "user", "label": "GitHub-brugernavn", "type": "text", "default": "",
-     "pattern": "[A-Za-z0-9-]{1,39}", "pattern_help": "kun bogstaver, tal og bindestreg",
-     "help": "Private bidrag tælles kun med, hvis 'Private contributions' er slået til på din profil."},
-    {"key": "refresh_min", "label": "Opdatér hvert (minutter)", "type": "number", "default": 30, "min": 10, "max": 720}
+    {
+      "key": "user",
+      "label": "GitHub-brugernavn",
+      "type": "text",
+      "default": "",
+      "pattern": "[A-Za-z0-9-]{1,39}",
+      "pattern_help": "kun bogstaver, tal og bindestreg",
+      "help": "Private bidrag tælles kun med, hvis 'Private contributions' er slået til på din profil."
+    },
+    {
+      "key": "refresh_min",
+      "label": "Opdatér hvert (minutter)",
+      "type": "number",
+      "default": 30,
+      "min": 10,
+      "max": 720
+    },
+    {
+      "key": "repo_days",
+      "label": "Repos: vis commits fra de sidste",
+      "type": "select",
+      "default": "90",
+      "options": [
+        [
+          "7",
+          "7 dage"
+        ],
+        [
+          "30",
+          "30 dage"
+        ],
+        [
+          "90",
+          "90 dage"
+        ],
+        [
+          "365",
+          "år"
+        ]
+      ]
+    },
+    {
+      "type": "info",
+      "html": "Uden token vises kun offentlige repos. For også at se <b>private repos</b>: lav et <a href=\"https://github.com/settings/personal-access-tokens/new\" target=\"_blank\" rel=\"noopener\">fine-grained token</a> med adgang til de repos, du vil se (<i>Contents: Read-only</i> er nok), indsæt det herunder og slå <b>Vis private repos</b> til. Tokenet gemmes kun på PC'en og sendes kun til api.github.com."
+    },
+    {
+      "key": "token",
+      "label": "GitHub-token (valgfrit)",
+      "type": "secret"
+    },
+    {
+      "key": "show_private",
+      "label": "Vis private repos",
+      "type": "bool",
+      "default": false,
+      "help": "Kræver et token. Private repos får en lås på telefonen."
+    },
+    {
+      "type": "status",
+      "key": "repo_status"
+    }
   ]
 }

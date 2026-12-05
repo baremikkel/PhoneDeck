@@ -10,3 +10,7 @@
         <canvas class="heatmap" data-heat="github"></canvas>
         <div class="heat-legend" data-opt="legend" data-opt-name="Forklaring"><span>Mindre</span><i style="background:#161b22"></i><i style="background:#0e4429"></i><i style="background:#006d32"></i><i style="background:#26a641"></i><i style="background:#39d353"></i><span>Mere</span><span class="grow"></span><span>Tryk på en dag for detaljer</span></div>
       </div>
+      <div class="card gh-repos" style="--accent: var(--gh)" data-widget="repos" data-widget-name="Repos du har committet til" data-settings='[{"key": "count", "name": "Antal repos", "default": "all", "choices": [["3", "3"], ["5", "5"], ["10", "10"], ["all", "Alle"]]}, {"key": "sort", "name": "Sortér efter", "default": "last", "choices": [["last", "Seneste commit"], ["commits", "Flest commits"]]}]'>
+        <header><span class="label">Repos</span><span class="sub grow right" data-b="gh.repostat" data-opt="summary" data-opt-name="Antal commits"></span></header>
+        <div class="gh-list" data-gh-repos><div class="gh-empty">Henter …</div></div>
+      </div>

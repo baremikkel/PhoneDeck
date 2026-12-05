@@ -3,7 +3,7 @@
   "name": "Vejr",
   "category": "Hjem",
   "description": "Vejret nu, de næste 24 timer og 7 dage fra Open-Meteo (gratis, ingen konto eller nøgle).",
-  "page": {"title": "Vejr"},
+  "page": {"title": "Vejr", "layout": {"cols": 12, "rows": 6, "items": [{"type": "weather.now", "x": 0, "y": 0, "w": 5, "h": 3}, {"type": "weather.hours", "x": 0, "y": 3, "w": 5, "h": 3}, {"type": "weather.days", "x": 5, "y": 0, "w": 7, "h": 6}]}},
   "settings": [
     {"key": "place", "label": "By eller sted", "type": "text", "default": "", "placeholder": "fx Aarhus"},
     {"type": "status", "key": "status"},

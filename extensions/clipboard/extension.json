@@ -3,7 +3,7 @@
   "name": "Udklip og skærmbilleder",
   "category": "System",
   "description": "Historik over det du kopierer (tryk for at kopiere det igen) og dine seneste skærmbilleder.",
-  "page": {"title": "Udklip"},
+  "page": {"title": "Udklip", "layout": {"cols": 12, "rows": 6, "items": [{"type": "clipboard.history", "x": 0, "y": 0, "w": 5, "h": 6}, {"type": "clipboard.screenshots", "x": 5, "y": 0, "w": 7, "h": 6}]}},
   "settings": [
     {"key": "history", "label": "Gem udklipshistorik", "type": "bool", "default": true},
     {"key": "size", "label": "Antal i historikken", "type": "number", "default": 15, "min": 3, "max": 50},

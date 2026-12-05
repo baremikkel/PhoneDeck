@@ -3,7 +3,7 @@
   "name": "Home Assistant",
   "category": "Hjem",
   "description": "Lys, kontakter, scener og sensorer fra din Home Assistant – tryk for at tænde og slukke.",
-  "page": {"title": "Hjem"},
+  "page": {"title": "Hjem", "layout": {"cols": 4, "rows": 2, "items": [{"type": "home-assistant.devices", "x": 0, "y": 0, "w": 4, "h": 2}]}},
   "settings": [
     {"key": "url", "label": "Adresse", "type": "text", "default": "", "placeholder": "http://homeassistant.local:8123",
      "pattern": "https?://[^\\s/]+(:\\d+)?/?", "pattern_help": "fx http://homeassistant.local:8123"},

@@ -3,7 +3,7 @@
   "name": "Diske",
   "category": "System",
   "description": "Plads på hvert drev og SMART-helbred (slitage, reserve, fejl, temperatur, driftstimer) for NVMe- og SATA-diske.",
-  "page": {"title": "Diske"},
+  "page": {"title": "Diske", "layout": {"cols": 12, "rows": 6, "items": [{"type": "disks.space", "x": 0, "y": 0, "w": 5, "h": 6}, {"type": "disks.health", "x": 5, "y": 0, "w": 7, "h": 6}]}},
   "settings": [
     {"key": "warn", "label": "Advar når et drev er fyldt over (%)", "type": "number", "default": 90, "min": 50, "max": 99},
     {"key": "poll_s", "label": "Opdatér hvert (sekunder)", "type": "number", "default": 30, "min": 10, "max": 600},

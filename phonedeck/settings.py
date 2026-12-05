@@ -24,8 +24,9 @@ WIDGET_RE = re.compile(r"^[a-z0-9][a-z0-9.-]{0,60}$")  # "<extension>.<element>"
 PAGE_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
 CUSTOM_ID_RE = re.compile(r"^[a-z0-9]{1,12}$")
 OPT_RE = re.compile(r"^[a-z0-9-]{1,30}$")  # display-option keys
+SET_VALUE_RE = re.compile(r"^[a-z0-9.-]{1,20}$")  # values of an element's own settings
 MAX_CUSTOM_PAGES = 10
-GRIDS = [(4, 2), (4, 3), (6, 3), (6, 4), (8, 4)]
+GRIDS = [(4, 2), (4, 3), (6, 3), (6, 4), (8, 4), (12, 6)]
 
 DEFAULT_HOME = {
     "cols": 8, "rows": 4,
@@ -47,6 +48,9 @@ DEFAULTS = {
         "home": DEFAULT_HOME,
         "home_v": 2,  # 2 = the menu button is an ordinary element (not locked)
         "custom_pages": [],  # your own pages: [{"id", "title", "cols", "rows", "items"}]
+        # standard pages (System, Claude, Vejr …) you rearranged in the editor: {page id: grid}.
+        # A page without an entry keeps its built-in layout.
+        "page_layouts": {},
     },
     "ext": {},
 }
@@ -112,6 +116,16 @@ def validate_home(h) -> dict:
         hide = [h for h in (it.get("hide") or []) if isinstance(h, str) and OPT_RE.match(h)][:16]
         if hide:
             item["hide"] = list(dict.fromkeys(hide))
+        # parts that are off unless you turn them on (data-opt-off="…" in the element)
+        show = [h for h in (it.get("show") or []) if isinstance(h, str) and OPT_RE.match(h)][:16]
+        if show:
+            item["show"] = list(dict.fromkeys(show))
+        # the element's own settings (data-settings in the element), e.g. {"range": "7d"}
+        sets = it.get("set") if isinstance(it.get("set"), dict) else {}
+        sets = {k: str(v) for k, v in list(sets.items())[:12]
+                if isinstance(k, str) and OPT_RE.match(k) and SET_VALUE_RE.match(str(v))}
+        if sets:
+            item["set"] = sets
         if it.get("invisible") is True:
             item["invisible"] = True
         items.append(item)
@@ -157,6 +171,13 @@ class Settings:
             self.data["ui"]["home"] = validate_home(self.data["ui"]["home"])
         except (KeyError, ValueError):
             self.data["ui"]["home"] = json.loads(json.dumps(DEFAULT_HOME))
+        layouts = {}
+        for pid, lay in (self.data["ui"].get("page_layouts") or {}).items():
+            try:
+                layouts[pid] = validate_home(lay)
+            except (TypeError, ValueError):
+                pass  # a broken saved layout: the page falls back to its built-in layout
+        self.data["ui"]["page_layouts"] = layouts
 
     def get(self, section: str, key: str):
         with self._lock:
@@ -210,6 +231,14 @@ class Settings:
                 title = str(cp.get("title", "")).strip()[:30] or "Min side"
                 pages.append({"id": pid, "title": title, **validate_home(cp)})
             new["ui"]["custom_pages"] = pages
+        if "page_layouts" in u:
+            layouts = {}
+            for pid, lay in (u["page_layouts"] or {}).items():
+                if not isinstance(pid, str) or not PAGE_RE.match(pid) or pid in ("overview", "buttons"):
+                    raise ValueError("ugyldig side")
+                if lay is not None:  # None = back to the built-in layout
+                    layouts[pid] = validate_home(lay)
+            new["ui"]["page_layouts"] = layouts
         changed_ext = []
         for ext_id, values in (raw.get("ext") or {}).items():
             clean = ext_validator(ext_id, values) if ext_validator else {}

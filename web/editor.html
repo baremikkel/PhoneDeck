@@ -39,6 +39,7 @@
             <option value="6x3">6 × 3</option>
             <option value="6x4">6 × 4</option>
             <option value="8x4">8 × 4 (mange små felter)</option>
+            <option value="12x6">12 × 6 (fin placering)</option>
           </select>
         </label>
         <span class="grow"></span>
@@ -46,6 +47,8 @@
         <button id="home-save" class="primary" disabled>Gem forside</button>
       </div>
       <div class="phone"><div id="home-grid" class="home-grid"></div></div>
+      <p class="muted small" id="std-hint" hidden>Det her er en standardside. Ændrer du den, gemmes dit eget layout, og
+        <b>Standardlayout</b> giver dig den oprindelige side tilbage.</p>
       <p class="muted small" id="home-hint">Træk hen over tomme felter for at markere et område, eller træk et element fra listen ind i gitteret.
         Træk i et element for at flytte det, og i hjørnet for at ændre størrelsen.</p>
     </section>
@@ -66,6 +69,10 @@
         </div>
         <span class="field-label" style="margin-top:14px">Vis</span>
         <div class="opt-checks" id="sel-opts"></div>
+        <div id="sel-sets-wrap" hidden>
+          <span class="field-label" style="margin-top:14px">Indstillinger</span>
+          <div class="sel-sets" id="sel-sets"></div>
+        </div>
         <button id="sel-remove" class="danger" style="margin-top:14px">Fjern felt</button>
       </div>
       <p id="home-empty" class="muted">Markér et område i gitteret, eller klik på et felt for at flytte, ændre eller fjerne det.</p>

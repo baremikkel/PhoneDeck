@@ -35,8 +35,8 @@ chosen under *Indstillinger → Sider* (Settings → Pages).
 | **Forside** (home) | Build it yourself on a fixed grid (4×2 to 8×4) with CPU, GPU, RAM, network, disk, music, Claude, donut, clock, GitHub heatmap and **shortcut buttons** from your Stream Deck. Default: CPU, GPU, music, Claude, a system bar and a **Menu button** in the bottom-right corner. The Menu opens settings and the editor on the PC, and has a button for every page so you can jump straight to it. The Menu button is an ordinary element (under *System* in the editor), so it can be moved, resized, removed or put on your own pages |
 | **System** | CPU with per-core load, GPU (hotspot/edge, power, clock, fan, VRAM), RAM, network and disk. The CPU/GPU charts show both load and temperature. The button in the corner of the CPU card places CPU and GPU side by side or on top of each other |
 | **Musik** (music) | Large cover art, title/artist/album, playback controls, a volume slider that only changes the player, a **visualizer** that can be toggled and takes the colour of the program playing (Spotify green, Firefox orange …), a heart to **like** the song, and **next song** at the bottom. Tap it for the queue, **search** (add songs to the queue) and your **playlists** (requires the Spotify connection, see below) |
-| **Claude** | A **donut** showing what's left of your plan limits (5 hours + week). It shows less detail the smaller it is, and a countdown to the reset once a limit is used up. Also tokens in the 5-hour window (input/output/cache), time to reset, today, 7 days, split per model, a 24-hour chart and a heatmap |
-| **GitHub** | A GitHub-style contribution calendar for the last year. Tap a day to see its count |
+| **Claude** | A **donut** showing what's left of your plan limits (5 hours + week). It shows less detail the smaller it is, and a countdown to the reset once a limit is used up. Also tokens in the 5-hour window (input/output/cache), time to reset, today, 7 days, split per model, a usage chart for the last week (tap a bar for its number; 24 hours in the editor) and a heatmap |
+| **GitHub** | A GitHub-style contribution calendar for the last year (tap a day to see its count), and the **repos you committed to** with commits and the latest commit per repo. Private repos are shown with your own token (see below) |
 | **Knapper** (buttons) | A **Stream Deck**: default buttons (volume, microphone, playback, full screen, lock screen, screenshot) plus your own, with optional colours and folders. Programs with an open window are marked **Aktiv** (active), and tapping them only shows a short message that the program is already open (see *Active marking* below). Edited in the browser on the PC |
 | **Lyd** (audio) | A **mixer**: volume and mute per program, choose the output (speakers/headset) and input device and their volume, a **microphone level meter** and a **push-to-talk** button (the microphone is on only while you hold it, and the PC mutes it again if the phone lets go or disconnects) |
 | **Vejr** (weather) | The weather now, the next 24 hours (temperature and chance of rain) and 7 days from [Open-Meteo](https://open-meteo.com) – free, no account or key. Set your town in the settings |
@@ -75,6 +75,12 @@ and without it the PC stops capturing within 4 seconds.
 - **GitHub** is read from your public contributions page, so no token is needed. Set your
   user name in the settings. Private contributions are only counted if
   *Private contributions* is enabled on your profile.
+- **GitHub repos** you committed to come from GitHub's commit search (7, 30 or 90 days, or
+  a year). Without a token only public repos are found. To include **private repos**, make
+  a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with
+  *Contents: Read-only* for the repos you want, paste it under *Indstillinger → GitHub*
+  and switch on *Vis private repos*. The token stays on the PC and is only sent to
+  api.github.com.
 - **Claude Code** is counted from the local logs. Claude Code deletes old logs (after 30
   days by default), so PhoneDeck keeps the daily totals in
   `~/.cache/phonedeck/claude_daily.json`. The heatmap therefore fills up over time.
@@ -213,14 +219,17 @@ Open **<http://localhost:8765/settings>** on the PC (or tap *Menu* on the phone)
 
 ## Editor: pages and Stream Deck buttons
 
-The editor (**<http://localhost:8765/editor>**) has two tabs, a row of **page buttons** like the phone's Menu (home and your own pages open in the grid editor, *Knapper* opens the Stream Deck, other pages are shown in the preview), and below them a **live
+The editor (**<http://localhost:8765/editor>**) has two tabs, a row of **page buttons** like the phone's Menu (every page except *Knapper* opens in the grid editor, *Knapper* opens the Stream Deck), and below them a **live
 preview** of the phone that updates while you edit, before you save.
 
 ### Sider (pages)
 
-- Pick the page in the selector: **Forside** (home) or one of your own pages. Choose
-  *+ Ny side …* to create a new one. Your own pages can be renamed and deleted here and
-  reordered under Settings → Pages.
+- Pick the page in the selector: **Forside** (home), a **standard page** (System, Claude,
+  Vejr …) or one of your own pages. Choose *+ Ny side …* to create a new one. Your own
+  pages can be renamed and deleted here and reordered under Settings → Pages.
+- **Standard pages** open with a grid that matches their built-in look. Move, resize,
+  remove or add elements and save: the phone then shows your layout, and the page is
+  marked *(ændret)*. **Standardlayout** gives the page its original look back.
 - Choose a grid size. **Drag across empty cells** to mark an area and pick what goes
   there, or **drag an element from the list** straight into the grid. Drag an element to
   move it, and drag its corner to resize it.
@@ -233,6 +242,12 @@ preview** of the phone that updates while you edit, before you save.
   page and your own pages. When you add an extension, its elements show up automatically.
   An extension marks a card with `data-widget="name"` and
   `data-widget-name="Display name"` in its `page.html`.
+- **Element settings** (*Indstillinger*): elements where it makes sense have their own
+  settings – the Claude usage chart (7 days per day, 7 days per 6 hours, or 24 hours),
+  the weather (hours ahead, number of days), the calendar agenda (how many days ahead),
+  the clipboard and screenshot lists (how many) and the GitHub repo list (how many, sorted
+  by latest commit or most commits). An extension declares them with `data-settings` on
+  its card and reads the choice from `data-s-<key>`.
 - **Display options** (*Vis*): click an element in the grid to choose what it shows – the
   header, the frame and background, and parts such as the graph, the cover, the volume or
   the numbers. Buttons can hide their name, icon or frame, or be **invisible** (still

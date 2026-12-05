@@ -48,7 +48,8 @@ function renderVolume(m) {
 // ---------- visualizer ----------
 // Only listens while it is switched on AND the music page is on screen.
 let vizSource = null;
-const vizCanvas = $("canvas[data-viz]");
+// big players on the page you look at (the Musik page, or a page you built with one)
+const vizCanvases = () => $$(`#${PhoneDeck.currentPage()} canvas[data-viz]`).filter((c) => !c.classList.contains("opt-hidden"));
 
 // colour of the program that is playing (from the PC), faded smoothly when it changes
 let vizTarget = null, vizRGB = null;
@@ -59,10 +60,13 @@ function vizColour() {
   return "#" + vizRGB.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("");
 }
 function drawViz(levels) {
-  const [ctx, w, h] = prep(vizCanvas);
+  const colour = vizColour();
+  for (const cv of $$("canvas[data-viz]")) drawVizOn(cv, levels, colour);
+}
+function drawVizOn(cv, levels, colour) {
+  const [ctx, w, h] = prep(cv);
   if (!ctx) return;
   const n = levels.length, gap = 4, bw = (w - gap * (n - 1)) / n;
-  const colour = vizColour();
   const g = ctx.createLinearGradient(0, h, 0, 0);
   g.addColorStop(0, colour);
   g.addColorStop(1, colour + "10");
@@ -76,9 +80,9 @@ function drawViz(levels) {
 }
 
 function updateViz() {
-  const want = prefs.viz && PhoneDeck.currentPage() === "p-music" && document.visibilityState === "visible";
+  const want = prefs.viz && vizCanvases().length > 0 && document.visibilityState === "visible";
   $$("[data-viz-toggle]").forEach((b) => b.classList.toggle("on", !!prefs.viz));
-  vizCanvas.hidden = !prefs.viz;
+  $$("canvas[data-viz]").forEach((c) => { c.hidden = !prefs.viz; });
   if (want && !vizSource) {
     vizPing();  // the PC only listens while this page keeps pinging
     vizSource = new EventSource("/ext/music/spectrum");
@@ -103,7 +107,7 @@ document.addEventListener("visibilitychange", updateViz);
 PhoneDeck.register("music", {
   render(ext) { renderMedia(ext?.media); renderVolume(ext?.media); vizTarget = ext?.viz_colour || null; },
   tick: tickMedia,
-  rebuilt() { artKey = undefined; },  // new <img> elements on the home page need the cover again
+  rebuilt() { artKey = undefined; updateViz(); },  // new <img> elements need the cover again
   page: updateViz,
   widgets: {
     media: `<div class="card media">

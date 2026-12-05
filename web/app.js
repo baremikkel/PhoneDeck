@@ -189,9 +189,9 @@ if (PREVIEW) {
   window.addEventListener("message", (e) => {
     if (e.origin !== location.origin || e.data?.type !== "phonedeck-preview") return;
     const d = e.data;
-    previewDraft = { home: d.home, custom: d.custom, buttons: d.buttons };
+    previewDraft = { home: d.home, custom: d.custom, buttons: d.buttons, std: d.std };
     if (Array.isArray(d.folder)) folderPath = d.folder;
-    uiKey = ""; homeKey = ""; customKey = ""; buttonsKey = "";
+    uiKey = ""; homeKey = ""; customKey = ""; buttonsKey = ""; layoutsKey = "";
     if (last) render(last);
     requestAnimationFrame(() => {
       const i = pages.findIndex((p) => p.id === d.page);
@@ -258,6 +258,7 @@ async function loadExtensions() {
     });
   }
   $$("[data-icon]").forEach((el) => drawIcon(el, el.dataset.icon));
+  $$(".page [data-settings]").forEach((el) => applySettings(el, {}));
   pages = $$(".page").filter((p) => !p.hidden);
   buildDots();
 }
@@ -461,13 +462,21 @@ const WIDGET_HTML = {
     <header><span class="label">CPU</span><span class="sub grow right" data-b="cpu.name"></span></header>
     <div class="row"><div class="big"><span data-b="cpu.load">–</span><small>%</small></div>
       <div class="facts" data-opt="facts" data-opt-name="Temperatur og takt"><div><span data-b="cpu.temp" data-temp="cpu">–</span><small>°C</small></div><div><span data-b="cpu.freq">–</span><small>MHz</small></div></div></div>
-    <canvas class="spark" data-chart="cpu" data-opt="graph" data-opt-name="Graf"></canvas></div>`,
+    <div class="cores" data-cores data-opt-off="cores" data-opt-name="Kerner"></div>
+    <canvas class="spark" data-chart="cpu" data-opt="graph" data-opt-name="Graf"></canvas>
+    <div class="legend" data-opt-off="legend" data-opt-name="Forklaring"><span><i style="background: var(--cpu)"></i>belastning</span><span><i style="background: var(--temp)"></i>temperatur</span></div></div>`,
   gpu: `<div class="card" style="--accent: var(--gpu)">
     <header><span class="label">GPU</span><span class="sub grow right" data-b="gpu.name"></span></header>
     <div class="row"><div class="big"><span data-b="gpu.load">–</span><small>%</small></div>
       <div class="facts" data-opt="facts" data-opt-name="Temperatur og strøm"><div><span data-b="gpu.temp" data-temp="gpu">–</span><small>°C</small></div><div><span data-b="gpu.power">–</span><small>W</small></div></div></div>
+    <div class="kv" data-opt-off="details" data-opt-name="Kant-temp., clock og blæser">
+      <div><small>Kant</small><span data-b="gpu.edge">–</span><small>°C</small></div>
+      <div><small>Clock</small><span data-b="gpu.clock">–</span><small>MHz</small></div>
+      <div><small>Blæser</small><span data-b="gpu.fan">–</span><small>RPM</small></div></div>
     <div class="bar" data-opt="bar" data-opt-name="VRAM-bjælke"><i data-w="gpu.vram"></i></div>
-    <canvas class="spark" data-chart="gpu" data-opt="graph" data-opt-name="Graf"></canvas></div>`,
+    <div class="sub tiny" data-b="gpu.vramtxt" data-opt-off="vramtxt" data-opt-name="VRAM-tekst"></div>
+    <canvas class="spark" data-chart="gpu" data-opt="graph" data-opt-name="Graf"></canvas>
+    <div class="legend" data-opt-off="legend" data-opt-name="Forklaring"><span><i style="background: var(--gpu)"></i>belastning</span><span><i style="background: var(--temp)"></i>temperatur</span></div></div>`,
   ram: `<div class="card" style="--accent: var(--ram)">
     <header><span class="label">RAM</span><span class="sub" data-b="ram.pcttxt"></span></header>
     <div class="big"><span data-b="ram.used">–</span><small data-b="ram.total"></small></div>
@@ -477,7 +486,7 @@ const WIDGET_HTML = {
     <div class="kv"><div><small>↓ Ned</small><span data-b="net.down">–</span></div><div><small>↑ Op</small><span data-b="net.up">–</span></div></div>
     <canvas class="spark" data-chart="net" data-opt="graph" data-opt-name="Graf"></canvas></div>`,
   disk: `<div class="card" style="--accent: var(--disk)">
-    <header><span class="label">Disk</span><span class="sub" data-b="nvme"></span></header>
+    <header><span class="label">Disk</span><span class="sub" data-b="nvme" data-opt="temps" data-opt-name="NVMe-temperatur"></span><span class="sub" data-b="uptime" data-opt-off="uptime" data-opt-name="Oppetid"></span></header>
     <div class="kv"><div><small>Brugt</small><span data-b="disk.usage">–</span></div><div data-opt="io" data-opt-name="I/O"><small>I/O</small><span data-b="disk.io">–</span></div></div>
     <div class="bar" data-opt="bar" data-opt-name="Bjælke"><i data-w="disk.pct"></i></div></div>`,
   sys: `<div class="card strip">
@@ -509,7 +518,25 @@ function applyOptions(el, it) {
     if (h === "header" || h === "frame") el.classList.add("hide-" + h);
     else el.querySelectorAll(`[data-opt~="${h}"]`).forEach((p) => p.classList.add("opt-hidden"));
   }
+  // parts that are off unless turned on in the editor (data-opt-off="key")
+  const show = it.show || [];
+  el.querySelectorAll("[data-opt-off]").forEach((p) => {
+    if (!p.dataset.optOff.split(" ").some((k) => show.includes(k))) p.classList.add("opt-hidden");
+  });
+  applySettings(el, it.set || {});
 }
+
+// An element's own settings, declared in its markup as
+//   data-settings='[{"key": "range", "name": "Periode", "default": "7d", "choices": [["24h", "24 timer"], …]}]'
+// and handed to its code as data-s-<key>="value" on the element (the default when not chosen).
+function elementSettings(el) {
+  try { return JSON.parse(el.dataset.settings || "[]"); } catch { return []; }
+}
+function applySettings(el, set) {
+  for (const s of elementSettings(el)) el.setAttribute("data-s-" + s.key, set[s.key] ?? s.default);
+}
+// the setting of the element a part sits in (for code that draws inside it)
+const settingOf = (part, key, fallback) => part.closest(`[data-s-${key}]`)?.getAttribute(`data-s-${key}`) ?? fallback;
 
 // one grid builder for the home page and your own pages
 function buildGrid(page, layout) {
@@ -582,6 +609,32 @@ function renderCustomPages(list) {
     sec.dataset.title = cp.title;
     buildGrid(sec, cp);
   }
+}
+// standard pages (System, Claude, Vejr …) you rearranged in the editor: shown as a grid of
+// their elements. The page's own markup is kept aside and comes back with "Standardlayout".
+let layoutsKey = "";
+function renderPageLayouts(map) {
+  const key = JSON.stringify(map);
+  if (key === layoutsKey) return;
+  layoutsKey = key;
+  let changed = false;
+  for (const sec of $$(".page")) {
+    const id = sec.id.slice(2);
+    if (sec.hasAttribute("data-custom") || id === "overview" || id === "buttons") continue;
+    if (map[id]) {
+      if (!sec._orig) sec._orig = [...sec.childNodes];
+      buildGrid(sec, map[id]);
+      sec.dataset.layout = "own";
+    } else if (sec._orig) {
+      sec.classList.remove("grid-page");
+      sec.style.gridTemplateColumns = sec.style.gridTemplateRows = "";
+      sec.replaceChildren(...sec._orig);
+      delete sec._orig;
+      delete sec.dataset.layout;
+      changed = true;
+    }
+  }
+  if (changed) { layoutGen++; PhoneDeck.each("rebuilt"); }
 }
 function fillHomeButtons(list) {
   $$("[data-home-button]").forEach((slot) => {
@@ -808,6 +861,12 @@ function applyUi(next) {
       const others = (next.custom_pages || []).filter((p) => p.id !== previewDraft.custom.id);
       next.custom_pages = [...others, previewDraft.custom];
     }
+    if (previewDraft.std) {
+      const layouts = { ...(next.page_layouts || {}) };
+      if (previewDraft.std.layout) layouts[previewDraft.std.id] = previewDraft.std.layout;
+      else delete layouts[previewDraft.std.id];
+      next.page_layouts = layouts;
+    }
   }
   const key = JSON.stringify(next);
   if (key === uiKey) return;
@@ -816,6 +875,7 @@ function applyUi(next) {
   const keepId = firstTime ? store.get("phonedeck.page") : pages[current]?.id;
   ui = next;
   renderCustomPages(next.custom_pages || []);
+  renderPageLayouts(next.page_layouts || {});
   for (const name of next.pages) {
     const el = $("#p-" + name);
     if (!el) continue;

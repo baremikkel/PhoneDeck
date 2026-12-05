@@ -107,6 +107,15 @@ document.addEventListener("click", (e) => {
   api("/api/action", { action: "open.settings" }).catch(() => {});
 });
 
+document.addEventListener("click", (e) => {
+  const c = e.target.closest('canvas[data-chart="claude"]');
+  const s = c?._bars;
+  if (!s?.data.length) return;
+  const r = c.getBoundingClientRect();
+  const i = Math.max(0, Math.min(s.data.length - 1, Math.floor((e.clientX - r.left) / r.width * s.data.length)));
+  toast(`${s.tip(i)}: ${fmtTok(s.data[i])} tokens`);
+});
+
 function renderClaude(c) {
   if (!c.available) { setText("c.block", "–"); setText("c.reset", c.error || "ingen data"); return; }
   const sum = (b) => b ? b.input + b.output + b.cache_write : null;
@@ -140,10 +149,46 @@ function renderClaude(c) {
   });
 }
 
+// The usage chart: 7 days per day (default), 7 days per 6 hours, or 24 hours per hour –
+// chosen per element in the editor (data-s-range on the card).
+const dayName = (iso) => new Date(iso + "T12:00").toLocaleDateString("da-DK", { weekday: "short" }).replace(".", "");
+function chartSeries(u, range) {
+  if (range === "24h") {
+    const hrs = u.hourly || [];
+    return { data: hrs, title: "Sidste 24 timer", unit: "tokens pr. time",
+      tip: (i) => `${hrs.length - i} t siden`, axis: ["-24 t", "-12 t", "nu"] };
+  }
+  if (range === "7d6") {
+    const wk = u.week_hourly || [];
+    const data = Array.from({ length: 28 }, (_, i) => wk.slice(i * 6, i * 6 + 6).reduce((a, b) => a + b, 0));
+    return { data, title: "Sidste 7 dage", unit: "tokens pr. 6 timer",
+      tip: (i) => `${(28 - i) * 6}–${(27 - i) * 6} t siden`, axis: ["-7 d", "-5 d", "-3 d", "-1 d", "nu"] };
+  }
+  const days = u.days7 || [];
+  return { data: days.map((d) => d.tokens), title: "Sidste 7 dage", unit: "tokens pr. dag",
+    tip: (i) => new Date(days[i].date + "T12:00").toLocaleDateString("da-DK", { weekday: "short", day: "numeric", month: "short" }),
+    axis: days.map((d, i) => (i === days.length - 1 ? "i dag" : dayName(d.date))), even: true };
+}
 function drawClaude(ext) {
+  const u = ext?.usage || {};
   $$('canvas[data-chart="claude"]').forEach((c) => {
+    const series = chartSeries(u, settingOf(c, "range", "7d"));
+    const card = c.closest(".card");
+    const title = card?.querySelector("[data-claude-title]"), unit = card?.querySelector("[data-claude-unit]");
+    if (title && title.textContent !== series.title) title.textContent = series.title;
+    if (unit && unit.textContent !== series.unit) unit.textContent = series.unit;
+    const axis = card?.querySelector("[data-claude-axis]");
+    const axisKey = series.axis.join("|");
+    if (axis && axis.dataset.key !== axisKey) {
+      axis.dataset.key = axisKey;
+      // a label under every bar for days; spread out for the other ranges
+      axis.classList.toggle("even", !!series.even);
+      axis.style.gridTemplateColumns = series.even ? `repeat(${series.axis.length}, 1fr)` : "";
+      axis.replaceChildren(...series.axis.map((t) => Object.assign(document.createElement("span"), { textContent: t })));
+    }
     const [ctx, w, h] = prep(c);
-    if (ctx) bars(ctx, w, h, ext?.usage?.hourly || [], css("--claude"));
+    if (ctx) bars(ctx, w, h, series.data, css("--claude"));
+    c._bars = series;
   });
   const cd = ext?.usage?.daily;
   if (!cd) return;
@@ -166,7 +211,7 @@ PhoneDeck.register("claude-code", {
     drawClaude(claudeLast);
   },
   widgets: {
-    claude: `<div class="card" style="--accent: var(--claude)">
+    claude: `<div class="card" style="--accent: var(--claude)" data-settings='[{"key": "range", "name": "Periode", "default": "7d", "choices": [["7d", "7 dage – pr. dag"], ["7d6", "7 dage – pr. 6 timer"], ["24h", "24 timer – pr. time"]]}]'>
     <header><span class="label">Claude</span><span class="sub" data-b="c.reset"></span></header>
     <div class="big"><span data-b="c.block">–</span><small>tokens · 5 t</small></div>
     <div class="facts grid2" data-opt="facts" data-opt-name="I dag / 7 dage"><div><span data-b="c.today">–</span><small>i dag</small></div><div><span data-b="c.week">–</span><small>7 dage</small></div></div>

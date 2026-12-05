@@ -186,3 +186,6 @@ input:focus, select:focus, .recorder:focus { outline: 2px solid var(--accent); o
 .tile.hide-icon > .ic, .tile.hide-icon > img, .tile.hide-icon > b { display: none; }
 .tile.hide-frame { background: transparent; border-color: transparent; }
 .tile.invisible { opacity: .35; outline: 1px dashed var(--muted); }
+.sel-sets { display: flex; flex-direction: column; gap: 8px; }
+.sel-sets label { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.sel-sets select { max-width: 60%; }

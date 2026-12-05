@@ -1,0 +1,13 @@
+/* GitHub: heat map and the repos you committed to */
+#p-github { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr; }
+.gh-list { display: flex; flex-direction: column; gap: 9px; overflow-y: auto; min-height: 0; flex: 1; }
+.gh-repo { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 8px; align-items: baseline; font-size: 14px; }
+.gh-repo .bar { grid-column: 1 / -1; height: 3px; }
+.gh-repo .bar i { background: var(--gh); }
+.gh-name { display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gh-name .ic { font-size: 13px; color: var(--muted); flex: none; }
+.gh-num { font-weight: 600; }
+.gh-repo small { margin: 0; min-width: 34px; text-align: right; }
+.gh-empty, .gh-err { color: var(--muted); font-size: 13px; }
+.gh-err { color: var(--warn); }
+@container (max-width: 200px) { .gh-repo small { display: none; } }

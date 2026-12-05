@@ -6,6 +6,7 @@
 host = "127.0.0.1"   # kun lokalt – telefonen når den via `adb reverse`
 port = 8765
 interval = 1.0       # sekunder mellem opdateringer
+adb_reverse = true   # sæt `adb reverse` op igen af sig selv, når telefonen tilsluttes (kræver adb)
 
 [github]
 # Dit GitHub-brugernavn – viser bidrags-heatmappet (offentlig side, intet token)

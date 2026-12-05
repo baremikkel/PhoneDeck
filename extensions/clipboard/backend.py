@@ -31,6 +31,12 @@ def _run(args, inp: bytes | None = None, timeout=2) -> bytes | None:
 
 class Clipboard:
     def __init__(self):
+        from phonedeck import gnome
+        self.gnome = gnome
+        # On GNOME, wl-paste can only read the clipboard by grabbing the keyboard focus for a
+        # moment – every 1.5 s that closes launchers like Albert and interrupts typing. There
+        # we read through the PhoneDeck GNOME helper instead, and never poll with wl-paste.
+        self.gnome_wayland = not WINDOWS and gnome.is_gnome_wayland()
         self.wayland = bool(os.environ.get("WAYLAND_DISPLAY")) and shutil.which("wl-paste")
         self.x11 = not self.wayland and shutil.which("xclip")
         if WINDOWS:
@@ -38,9 +44,14 @@ class Clipboard:
             self.win = win
         self.ok = WINDOWS or bool(self.wayland or self.x11)
 
+    def can_read(self) -> bool:
+        return self.ok and (not self.gnome_wayland or self.gnome.version() >= 3)
+
     def get(self) -> str | None:
         if WINDOWS:
             return self.win.get_clipboard_text()
+        if self.gnome_wayland:
+            return self.gnome.clipboard() or None
         if self.wayland:
             types = (_run(["wl-paste", "-l"]) or b"").decode(errors="replace").split()
             if "x-kde-passwordManagerHint" in types or not any(t.startswith("text/plain") or t in ("UTF8_STRING", "STRING", "TEXT") for t in types):
@@ -93,7 +104,7 @@ class Extension:
     def _loop(self):
         while not self.ctx.stopped.wait(self.ctx.number("check_s", 1.5)):
             s = self.ctx.settings()
-            if not s.get("history", True) or not self.clip.ok:
+            if not s.get("history", True) or not self.clip.can_read():
                 continue
             text = self.clip.get()
             if not text or not text.strip():
@@ -141,7 +152,8 @@ class Extension:
         return {
             "history": [{"id": i["id"], "text": i["text"][:300], "at": i["at"], "long": len(i["text"]) > 300}
                         for i in self.items] if s.get("history", True) else None,
-            "clip_ok": self.clip.ok,
+            "clip_ok": self.clip.can_read(),
+            "clip_need_helper": self.clip.ok and not self.clip.can_read(),
             "shots": self._shots(),
         }
 
@@ -166,8 +178,8 @@ class Extension:
             elif WINDOWS:
                 os.startfile(path)  # noqa: S606
             else:
-                subprocess.Popen(["xdg-open", path], start_new_session=True,
-                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                from phonedeck.apps import spawn
+                spawn(["xdg-open", path])
             return {}
         raise ValueError(f"ukendt handling: {name}")
 
@@ -186,5 +198,11 @@ class Extension:
 
     def info(self):
         n = len(self._shots())
-        clip = "udklipsholder OK" if self.clip.ok else "⚠ kræver wl-clipboard (Wayland) eller xclip (X11)"
+        if not self.clip.ok:
+            clip = "⚠ kræver wl-clipboard (Wayland) eller xclip (X11)"
+        elif not self.clip.can_read():
+            clip = ("⚠ historikken kræver PhoneDeck GNOME-hjælperen version 3 "
+                    "(./scripts/install-gnome-helper.sh, log så ud og ind)")
+        else:
+            clip = "udklipsholder OK"
         return {"status": f"{clip} · {n} skærmbilleder i {self._folder()}"}

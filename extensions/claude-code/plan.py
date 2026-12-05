@@ -11,15 +11,20 @@ Claude Code keeps in ~/.claude/.credentials.json and asks Anthropic how much of
 the plan's limits are used – the same numbers Claude Code's /usage shows.
 
 * The token is only ever sent to api.anthropic.com, never logged or shown.
-* We never refresh or change the token – Claude Code does that itself when you
-  use it. If it has expired we simply say so.
+* We never refresh or change the token ourselves. When it has expired we ask the
+  Claude Code CLI to renew it (`claude -p /usage`: a local command, no model call and
+  no tokens used), so the numbers work from startup without opening Claude Code.
 * The endpoint is not officially documented and may change.
 """
 
 from __future__ import annotations
 
+import glob
 import json
 import os
+import shutil
+import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -29,8 +34,49 @@ from phonedeck import paths
 CREDENTIALS = os.path.join(os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR", "~/.claude")), ".credentials.json")
 URL = "https://api.anthropic.com/api/oauth/usage"
 POLL = 120  # seconds
+RENEW_EVERY = 15 * 60  # ask Claude Code to renew an expired login at most this often
 CACHE = paths.cache("claude_plan.json")  # percentages only, never the token
 STATUSLINE = paths.cache("claude_ratelimits.json")  # written by scripts/claude-statusline.py
+
+
+def _claude_cli() -> str | None:
+    """The Claude Code CLI: on PATH, the native install, or the newest VS Code extension."""
+    found = shutil.which("claude")
+    if found:
+        return found
+    exe = "claude.exe" if sys.platform == "win32" else "claude"
+    home = os.path.expanduser("~")
+    for cand in (os.path.join(home, ".local", "bin", exe), os.path.join(home, ".claude", "local", exe)):
+        if os.path.isfile(cand):
+            return cand
+
+    def version(path):
+        m = path.split("anthropic.claude-code-")[-1].split("-")[0]
+        return tuple(int(x) for x in m.split(".") if x.isdigit())
+    ext = glob.glob(os.path.join(home, ".vscode*", "extensions", "anthropic.claude-code-*",
+                                 "resources", "native-binary", exe))
+    return max(ext, key=version) if ext else None
+
+
+def _renew_login() -> bool:
+    """Let Claude Code renew its own expired login. /usage runs locally (no model call), and
+    the session isn't saved, so it doesn't show up in the usage logs."""
+    cli = _claude_cli()
+    if not cli:
+        return False
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
+    try:
+        subprocess.run([cli, "-p", "/usage", "--no-session-persistence", "--strict-mcp-config"],
+                       cwd=os.path.expanduser("~"), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=60, creationflags=flags)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return True
+
+
+def _read_oauth() -> dict:
+    with open(CREDENTIALS, encoding="utf-8") as f:
+        return json.load(f).get("claudeAiOauth") or {}
 
 
 def _window(d) -> dict | None:
@@ -81,6 +127,7 @@ class ClaudePlan:
         self.data: dict = {}
         self._wake = threading.Event()
         self._backoff = 0
+        self._renewed = 0.0  # when we last asked Claude Code to renew the login
         # Remember the last answer across restarts so a restart doesn't ask Anthropic again
         try:
             with open(CACHE, encoding="utf-8") as f:
@@ -106,15 +153,24 @@ class ClaudePlan:
 
     def _fetch(self) -> dict:
         try:
-            with open(CREDENTIALS, encoding="utf-8") as f:
-                oauth = json.load(f).get("claudeAiOauth") or {}
+            oauth = _read_oauth()
         except (OSError, ValueError):
             return {"error": "Fandt ikke Claude Code-login"}
-        token = oauth.get("accessToken")
-        if not token:
+        if not oauth.get("accessToken"):
             return {"error": "Ikke logget ind i Claude Code"}
-        if (oauth.get("expiresAt") or 0) / 1000 < time.time():
-            return {"error": "Login udløbet – åbn Claude Code (VS Code eller terminal) for at forny"}
+        if (oauth.get("expiresAt") or 0) / 1000 < time.time() + 60:
+            if time.time() - self._renewed > RENEW_EVERY:
+                self._renewed = time.time()
+                if _renew_login():
+                    print("[phonedeck] claude-code: bad Claude Code om at forny login")
+                    try:
+                        oauth = _read_oauth()
+                    except (OSError, ValueError):
+                        oauth = {}
+            if (oauth.get("expiresAt") or 0) / 1000 < time.time():
+                return {"error": "Login udløbet, og Claude Code kunne ikke forny det – kør "
+                                 "`claude auth login` i en terminal"}
+        token = oauth.get("accessToken")
         req = urllib.request.Request(URL, headers={
             "Authorization": f"Bearer {token}",
             "anthropic-beta": "oauth-2025-04-20",

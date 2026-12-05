@@ -1,7 +1,7 @@
 {
   "uuid": "phonedeck-helper@phonedeck",
   "name": "PhoneDeck helper",
-  "description": "Lets PhoneDeck see which programs have an open window (\"Aktiv\" on the Stream Deck), press keyboard shortcuts for deck buttons, and measure the frame rate for the FPS speedometer. Answers only your own user's D-Bus calls.",
+  "description": "Lets PhoneDeck see which programs have an open window (\"Aktiv\" on the Stream Deck), press keyboard shortcuts for deck buttons, measure the frame rate for the FPS speedometer and read the clipboard for its history without stealing focus. Answers only your own user's D-Bus calls.",
   "shell-version": [
     "45",
     "46",
@@ -11,5 +11,5 @@
     "50"
   ],
   "url": "https://github.com/baremikkel/PhoneDeck",
-  "version": 2
+  "version": 3
 }

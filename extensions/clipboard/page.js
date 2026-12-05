@@ -27,7 +27,9 @@ function render() {
     clipKey = ck;
     const rows = hist == null
       ? [el("div", { className: "clip-empty", textContent: "Udklipshistorikken er slået fra (Indstillinger → Udklip)" })]
-      : !cb.clip_ok ? [el("div", { className: "clip-empty", textContent: "Installer wl-clipboard (Wayland) eller xclip (X11)" })]
+      : !cb.clip_ok ? [el("div", { className: "clip-empty", textContent: cb.clip_need_helper
+          ? "Kræver PhoneDeck GNOME-hjælperen (version 3) – kør scripts/install-gnome-helper.sh og log ud og ind"
+          : "Installer wl-clipboard (Wayland) eller xclip (X11)" })]
       : hist.length ? hist.map((i) => {
         const b = el("button", { className: "clip-row" }, el("span", { className: "clip-text", textContent: i.text.replace(/\s+/g, " ") + (i.long ? " …" : "") }),
           el("small", { textContent: ago(i.at) }));

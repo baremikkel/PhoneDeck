@@ -15,6 +15,27 @@ import psutil
 
 from . import gnome
 
+
+def own_scope(argv: list[str], name: str = "") -> list[str]:
+    """Wrap a command so the program gets its own systemd scope, like GNOME's launcher does.
+
+    Run as a systemd service, every program PhoneDeck starts would otherwise land in the
+    service's cgroup – and be killed with it when the service stops or restarts."""
+    run = shutil.which("systemd-run")
+    if not run or not os.environ.get("XDG_RUNTIME_DIR"):
+        return argv
+    tag = re.sub(r"[^A-Za-z0-9_.-]", "_", name or os.path.basename(argv[0]))[:40] or "cmd"
+    unit = f"app-phonedeck-{tag}-{os.getpid()}-{time.monotonic_ns()}"
+    return [run, "--user", "--scope", "--collect", "--quiet", "--slice=app.slice",
+            f"--unit={unit}", "--", *argv]
+
+
+def spawn(argv: list[str], name: str = "") -> None:
+    """Start a program detached from PhoneDeck (Linux)."""
+    subprocess.Popen(own_scope(argv, name), start_new_session=True, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, cwd=os.path.expanduser("~"))
+
+
 APP_DIRS = [
     os.path.expanduser("~/.local/share/applications"),
     "/var/lib/snapd/desktop/applications",
@@ -211,8 +232,7 @@ class Apps:
         app = self.get(app_id)
         if not app:
             raise ValueError(f"ukendt program: {app_id}")
-        subprocess.Popen(["gio", "launch", app["path"]], start_new_session=True,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        spawn(["gio", "launch", app["path"]], os.path.basename(app["path"]).removesuffix(".desktop"))
 
     def icon_path(self, app_id: str) -> str | None:
         """Best icon file for an app (only for apps we know – never arbitrary paths)."""

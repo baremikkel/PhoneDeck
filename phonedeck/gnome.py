@@ -6,6 +6,7 @@ programs, so a tiny GNOME Shell extension answers for PhoneDeck:
     WindowApps() -> as            apps with an open window
     SendKeys(au)                  press a key combo (version 2+)
     Fps() -> (d, d, s)            frames shown in the last second, refresh rate, focused app (version 2+)
+    Clipboard() -> s              the clipboard's text, without stealing focus (version 3+)
 
 Uses PyGObject (already needed for the music player) and falls back to the ``gdbus``
 command. Every call returns None when the extension isn't there.
@@ -13,6 +14,7 @@ command. Every call returns None when the extension isn't there.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import threading
@@ -124,3 +126,21 @@ def fps() -> dict | None:
             return None
         r = (float(m.group(1)), float(m.group(2)), m.group(3))
     return {"fps": float(r[0]), "refresh": float(r[1]) or None, "app": r[2]}
+
+
+def clipboard() -> str | None:
+    """The clipboard's text ("" = empty or secret), or None without a version 3+ helper."""
+    if version() < 3:
+        return None
+    r = call("Clipboard")
+    if r is None:
+        return None
+    if isinstance(r, str):  # gdbus text output: ('text',)
+        m = re.match(r"^\('(.*)',\)$", r.strip(), re.S)
+        return m.group(1).encode().decode("unicode_escape", "replace") if m else None
+    return r[0]
+
+
+def is_gnome_wayland() -> bool:
+    """GNOME on Wayland: wl-paste has to steal the focus there to read the clipboard."""
+    return bool(os.environ.get("WAYLAND_DISPLAY")) and "GNOME" in os.environ.get("XDG_CURRENT_DESKTOP", "").upper()

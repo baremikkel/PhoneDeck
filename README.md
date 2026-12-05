@@ -165,8 +165,10 @@ What differs on Windows:
    10 seconds. In Chrome you can also choose *Add to Home screen*, so it opens as a
    full-screen app.
 
-> `adb reverse` is reset when the cable is unplugged. Run the script again, or see the
-> ideas below.
+> `adb reverse` is reset when the cable is unplugged, the PC restarts or adb stops. While
+> PhoneDeck runs it checks every 3 seconds and sets it up again by itself for any
+> connected phone with USB debugging allowed, so after the first time you only need to
+> plug the phone in. Turn it off with `adb_reverse = false` under `[server]` in the config.
 
 ## Settings
 
@@ -197,7 +199,11 @@ Open **<http://localhost:8765/settings>** on the PC (or tap *Menu* on the phone)
       the numbers stay current when Claude Code isn't running. The token is read locally
       from `~/.claude/.credentials.json`, which only the Claude Code CLI writes (not the
       Claude desktop app), is only sent to `api.anthropic.com`, and is never stored,
-      refreshed or shown by PhoneDeck. When it expires, open Claude Code to renew it. The
+      refreshed or shown by PhoneDeck. When it expires, PhoneDeck asks the Claude Code CLI
+      to renew it (`claude -p /usage`: a local command with no model call and no tokens
+      used, and no session is saved), so the numbers work from startup. The CLI is found on
+      `PATH`, in `~/.local/bin` or in the VS Code extension. Claude Code's sign-in itself
+      still ends now and then; then run `claude auth login`. The
       endpoint isn't officially documented and may stop working. Results are cached, and
       PhoneDeck backs off when rate limited.
     - **Own estimate:** set a limit in tokens per 5-hour window and optionally per week.
@@ -279,7 +285,10 @@ the background:
 
   Then log out and back in. The same helper also presses the **keyboard shortcuts** of
   your buttons and counts frames for the **FPS** speedometer, so neither `xdotool` nor
-  `ydotool` is needed. It only answers D-Bus calls from your own user.
+  `ydotool` is needed. It also reads the clipboard for the **Udklip** history: on GNOME
+  under Wayland, `wl-paste` can only read it by grabbing the keyboard focus for a moment,
+  which closes launchers like Albert and interrupts typing, so there the history needs
+  helper version 3 and is off without it. It only answers D-Bus calls from your own user.
 - Without the helper, XWayland programs (Discord, Spotify, Steam games …) are checked
   with `xdotool` if it is installed, and native Wayland programs count as active as long
   as they run.
@@ -363,7 +372,7 @@ control the buttons.
 
 ## Ideas / roadmap
 
-- [ ] Automatic `adb reverse` when the phone is plugged in (udev rule)
+- [x] Automatic `adb reverse` when the phone is plugged in
 - [ ] Turn off/dim the screen when the PC is locked or asleep
 - [ ] Battery protection (stop charging at ~60 % with ACC/Magisk)
 - [x] More pages (calendar, weather, Home Assistant)

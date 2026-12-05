@@ -26,6 +26,7 @@ import uuid
 
 from .actions import BUILTINS, load_config
 from . import favicons, gnome, paths
+from .apps import spawn as spawn_detached
 from .paths import IS_WINDOWS
 
 if IS_WINDOWS:
@@ -295,8 +296,7 @@ def _spawn(argv: list[str]) -> None:
         subprocess.Popen(cmdline, creationflags=flags, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          cwd=os.path.expanduser("~"))
         return
-    subprocess.Popen(argv, start_new_session=True, stdout=subprocess.DEVNULL,
-                     stderr=subprocess.DEVNULL, cwd=os.path.expanduser("~"))
+    spawn_detached(argv)
 
 
 def hotkeys_available() -> bool:

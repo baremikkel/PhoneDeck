@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .actions import BUILTINS, Actions, audio_state, load_config
 from .apps import Apps
-from . import favicons
+from . import adb, favicons
 from .deck import Deck, hotkeys_available, validate
 from .extensions import ExtensionManager
 from .sensors import Sensors
@@ -387,6 +387,8 @@ def main() -> None:
     print(f"[phonedeck] kører på http://{args.host}:{args.port}  (Ctrl+C for at stoppe)")
     print(f"[phonedeck] knap-editor: http://localhost:{args.port}/editor")
     print(f"[phonedeck] indstillinger: http://localhost:{args.port}/settings")
+    if cfg.get("adb_reverse", True):
+        adb.start(args.port)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

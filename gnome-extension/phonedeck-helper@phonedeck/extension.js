@@ -10,11 +10,15 @@
 //                             monitor's refresh rate and the focused program's name –
 //                             for the FPS speedometer. Counting only runs while PhoneDeck
 //                             asks, and stops 5 seconds after the last call.
+//   Clipboard() -> s          the clipboard's text ("" when empty, not text, or marked
+//                             secret by a password manager). Asking GNOME Shell directly
+//                             doesn't steal the keyboard focus, which wl-paste does on GNOME.
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
+import St from 'gi://St';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const IFACE = `
@@ -30,6 +34,9 @@ const IFACE = `
       <arg type="d" direction="out" name="fps"/>
       <arg type="d" direction="out" name="refresh"/>
       <arg type="s" direction="out" name="app"/>
+    </method>
+    <method name="Clipboard">
+      <arg type="s" direction="out" name="text"/>
     </method>
     <property name="Version" type="u" access="read"/>
   </interface>
@@ -62,7 +69,7 @@ export default class PhoneDeckHelper extends Extension {
     }
 
     get Version() {
-        return 2;
+        return 3;
     }
 
     WindowApps() {
@@ -112,6 +119,20 @@ export default class PhoneDeckHelper extends Extension {
             app = app || win.get_wm_class() || '';
         }
         return [fps, hz, app];
+    }
+
+    // the reply waits for GNOME's clipboard callback, so this is an async D-Bus method
+    ClipboardAsync(params, invocation) {
+        const clip = St.Clipboard.get_default();
+        const type = St.ClipboardType.CLIPBOARD;
+        const types = clip.get_mimetypes(type) ?? [];
+        if (types.includes('x-kde-passwordManagerHint') ||
+            !types.some(t => t.startsWith('text/plain') || ['UTF8_STRING', 'STRING', 'TEXT'].includes(t))) {
+            invocation.return_value(new GLib.Variant('(s)', ['']));
+            return;
+        }
+        clip.get_text(type, (_clip, text) =>
+            invocation.return_value(new GLib.Variant('(s)', [text ?? ''])));
     }
 
     _startCounting() {

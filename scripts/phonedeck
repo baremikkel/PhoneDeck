@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# phonedeck – én kommando til PhoneDeck. Installeres med scripts/install-command.sh
+# (et link i ~/.local/bin), så den virker fra alle mapper.
+#
+#   phonedeck              forbind telefonen (starter PhoneDeck først, hvis den ikke kører)
+#   phonedeck status       kører den?
+#   phonedeck start|stop|restart
+#   phonedeck log          følg loggen
+#   phonedeck editor       åbn editoren på PC'en
+#   phonedeck settings     åbn indstillingerne på PC'en
+set -euo pipefail
+REPO="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+PORT="${PORT:-8765}"
+SERVICE=phonedeck
+
+has_service() { systemctl --user cat "$SERVICE" >/dev/null 2>&1; }
+
+running() { curl -s -o /dev/null -m 1 "http://127.0.0.1:$PORT/" 2>/dev/null; }
+
+ensure_running() {
+  running && return 0
+  if has_service; then
+    echo "Starter PhoneDeck …"
+    systemctl --user start "$SERVICE"
+  else
+    echo "Starter PhoneDeck i baggrunden (log: ~/.cache/phonedeck/phonedeck.log) …"
+    mkdir -p ~/.cache/phonedeck
+    (cd "$REPO" && nohup python3 -m phonedeck --port "$PORT" >~/.cache/phonedeck/phonedeck.log 2>&1 &)
+  fi
+  for _ in $(seq 1 30); do running && return 0; sleep 0.3; done
+  echo "PhoneDeck svarer ikke på port $PORT – se 'phonedeck log'." >&2
+  exit 1
+}
+
+need_service() {
+  has_service || { echo "PhoneDeck er ikke sat op som service – se README (Autostart)." >&2; exit 1; }
+}
+
+case "${1:-connect}" in
+  connect|"")
+    ensure_running
+    PORT="$PORT" exec "$REPO/scripts/phone-connect.sh" ;;
+  status)
+    if running; then echo "PhoneDeck kører på http://localhost:$PORT"; else echo "PhoneDeck kører ikke."; fi
+    has_service && systemctl --user --no-pager status "$SERVICE" | sed -n '1,3p' ;;
+  start) ensure_running; echo "PhoneDeck kører." ;;
+  stop) need_service; systemctl --user stop "$SERVICE"; echo "Stoppet (starter igen ved næste login)." ;;
+  restart) need_service; systemctl --user restart "$SERVICE"; echo "Genstartet." ;;
+  log|logs) need_service; exec journalctl --user -u "$SERVICE" -f ;;
+  editor|settings) ensure_running; xdg-open "http://localhost:$PORT/$1" >/dev/null 2>&1 & ;;
+  -h|--help|help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) echo "Ukendt kommando: $1  (prøv: phonedeck help)" >&2; exit 2 ;;
+esac

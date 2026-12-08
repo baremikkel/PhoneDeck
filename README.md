@@ -167,6 +167,11 @@ What differs on Windows:
    Accept "Allow USB debugging" on the phone the first time. The script sets up
    `adb reverse`, keeps the screen on while charging and opens the dashboard (reusing the
    same Chrome tab every time).
+
+   **Tip:** run `./scripts/install-command.sh` once, and you can just type `phonedeck`
+   from any folder. It starts PhoneDeck if it isn't running and connects the phone.
+   It also has `phonedeck status`, `start`, `stop`, `restart`, `log`, `editor` and
+   `settings`.
 4. Tap the **clock** (or *Fuld skærm* on the buttons page) for full screen, or just wait
    10 seconds. In Chrome you can also choose *Add to Home screen*, so it opens as a
    full-screen app.

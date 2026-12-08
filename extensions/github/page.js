@@ -54,14 +54,15 @@ function renderGitHub(gh) {
   heatKey = key;
   $$('canvas[data-heat="github"]').forEach((c) =>
     heatmap(c, gh.days[0].date, gh.days.map((d) => d.level), css("--gh"),
-      { palette: GH_PALETTE, counts: gh.days.map((d) => d.count), unit: "bidrag" }));
+      { palette: GH_PALETTE, counts: gh.days.map((d) => d.count), unit: "bidrag",
+        sunday: true, all: settingOf(c, "span", "year") === "year" }));
 }
 
 PhoneDeck.register("github", {
   render: renderGitHub,
   rebuilt() { repoKey = ""; },
   widgets: {
-    github: `<div class="card heat" style="--accent: var(--gh)">
+    github: `<div class="card heat" style="--accent: var(--gh)" data-settings='[{"key": "span", "name": "Vis", "default": "year", "choices": [["year", "Hele året (som på GitHub)"], ["fit", "Kun de uger der er plads til"]]}]'>
     <header><span class="label">GitHub</span><span class="sub" data-opt="stats" data-opt-name="Tal"><b data-b="gh.total">–</b> bidrag · <b data-b="gh.streak">–</b> dage i træk</span></header>
     <canvas class="heatmap" data-heat="github"></canvas></div>`,
   },

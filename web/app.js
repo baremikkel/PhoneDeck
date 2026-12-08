@@ -108,25 +108,31 @@ function quartileLevels(counts) {
   return counts.map((v) => v <= 0 ? 0 : v <= a ? 1 : v <= b ? 2 : v <= c ? 3 : 4);
 }
 
-// GitHub-style calendar: weeks as columns (Monday on top), newest week on the right.
+// GitHub-style calendar: weeks as columns, newest week on the right.
 // Fills the width: shows as many recent weeks as fit at a readable cell size.
-// opts: {palette: [5 colours] | null, counts: [...], unit: "bidrag"} – tap a day to see it.
+// opts: {palette: [5 colours] | null, counts: [...], unit: "bidrag",
+//        sunday: true (weeks start on Sunday, like github.com), all: true (the whole period,
+//        however small the cells get)} – tap a day to see it.
 const GH_PALETTE = ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"];
 const DAYS = ["Man", "", "Ons", "", "Fre", "", ""];
+const DAYS_SUN = ["", "Man", "", "Ons", "", "Fre", ""];
 function heatmap(canvas, startIso, levels, color, opts = {}) {
   const [ctx, w, h] = prep(canvas);
   if (!ctx || !startIso || !levels.length) return;
   const start = parseDay(startIso);
-  const offset = (start.getDay() + 6) % 7;            // Monday = 0
+  const offset = opts.sunday ? start.getDay() : (start.getDay() + 6) % 7;  // first row = 0
   const totalWeeks = Math.ceil((levels.length + offset) / 7);
-  const gap = Math.max(2, Math.min(3, h / 70));
+  let gap = Math.max(2, Math.min(3, h / 70));
   const MIN_CELL = 8;
   // the whole year if it fits at a readable size (like GitHub) – otherwise the latest weeks
   const fitH = (h - 14 - gap * 6) / 7;
   let labelW = Math.min(fitH, 99) >= 9 ? 26 : 0;
   let cell = Math.min(fitH, (w - labelW - gap * (totalWeeks - 1)) / totalWeeks);
   let weeks = totalWeeks;
-  if (cell < MIN_CELL) {
+  if (cell < MIN_CELL && opts.all) {  // everything, like the profile: tighter gaps instead of fewer weeks
+    gap = cell < 5 ? 1 : 2;
+    cell = Math.max(1.5, Math.min(fitH, (w - labelW - gap * (totalWeeks - 1)) / totalWeeks));
+  } else if (cell < MIN_CELL) {
     cell = Math.max(3, Math.min(fitH, MIN_CELL));
     weeks = Math.max(1, Math.min(totalWeeks, Math.floor((w - labelW + gap) / (cell + gap))));
   }
@@ -139,20 +145,24 @@ function heatmap(canvas, startIso, levels, color, opts = {}) {
   ctx.font = `${Math.min(11, Math.max(9, cell * 0.8))}px system-ui, sans-serif`;
   ctx.textBaseline = "middle";
   ctx.fillStyle = css("--muted");
-  if (labelW) DAYS.forEach((d, row) => { if (d) ctx.fillText(d, 0, top + row * (cell + gap) + cell / 2); });
+  if (labelW) (opts.sunday ? DAYS_SUN : DAYS).forEach((d, row) => { if (d) ctx.fillText(d, 0, top + row * (cell + gap) + cell / 2); });
   const todayIdx = Math.round((new Date().setHours(12) - start.setHours(12)) / DAY);
   start.setHours(0);
-  let lastMonth = -1;
+  let lastMonth = -1, labelEnd = 0;
   const hits = [];
   levels.forEach((lvl, i) => {
     const k = i + offset, col = Math.floor(k / 7) - firstWeek, row = k % 7;
     if (col < 0) return;
     const x = x0 + col * (cell + gap), y = top + row * (cell + gap);
     const day = new Date(start.getTime() + i * DAY + 3600000 * 3);  // +3h: DST-safe
-    if (row === 0 && day.getDate() <= 7 && day.getMonth() !== lastMonth && col < weeks - 1) {
+    if (row === 0 && day.getDate() <= 7 && day.getMonth() !== lastMonth) {
       lastMonth = day.getMonth();
-      ctx.fillStyle = css("--muted");
-      ctx.fillText(MONTHS[lastMonth], x, top - 8);
+      const tw = ctx.measureText(MONTHS[lastMonth]).width;
+      if (x >= labelEnd && x + tw <= w) {  // skip a month rather than squeeze it against the next
+        ctx.fillStyle = css("--muted");
+        ctx.fillText(MONTHS[lastMonth], x, top - 8);
+        labelEnd = x + tw + 4;
+      }
     }
     ctx.fillStyle = palette[Math.max(0, Math.min(4, lvl))];
     ctx.beginPath();

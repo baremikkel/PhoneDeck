@@ -52,17 +52,24 @@ function renderGitHub(gh) {
   const key = JSON.stringify([gh.updated, layoutGen, window.innerWidth, window.innerHeight]);
   if (key === heatKey) return;  // only redraw when the data or the size changed
   heatKey = key;
-  $$('canvas[data-heat="github"]').forEach((c) =>
-    heatmap(c, gh.days[0].date, gh.days.map((d) => d.level), css("--gh"),
-      { palette: GH_PALETTE, counts: gh.days.map((d) => d.count), unit: "bidrag",
-        sunday: true, all: settingOf(c, "span", "year") === "year" }));
+  $$('canvas[data-heat="github"]').forEach((c) => {
+    const span = settingOf(c, "span", "fit");
+    let days = gh.days;
+    if (/^\d+$/.test(span)) {  // the latest N weeks (GitHub's days start on a Sunday)
+      const partial = days.length % 7 || 7;
+      days = days.slice(Math.max(0, days.length - partial - (+span - 1) * 7));
+    }
+    heatmap(c, days[0].date, days.map((d) => d.level), css("--gh"),
+      { palette: GH_PALETTE, counts: days.map((d) => d.count), unit: "bidrag",
+        sunday: true, all: span !== "fit" });
+  });
 }
 
 PhoneDeck.register("github", {
   render: renderGitHub,
   rebuilt() { repoKey = ""; },
   widgets: {
-    github: `<div class="card heat" style="--accent: var(--gh)" data-settings='[{"key": "span", "name": "Vis", "default": "year", "choices": [["year", "Hele året (som på GitHub)"], ["fit", "Kun de uger der er plads til"]]}]'>
+    github: `<div class="card heat" style="--accent: var(--gh)" data-settings='[{"key": "span", "name": "Vis", "default": "fit", "choices": [["fit", "Automatisk – hele året når der er plads"], ["year", "Altid hele året"], ["26", "Seneste 6 måneder"], ["13", "Seneste 3 måneder"]]}]'>
     <header><span class="label">GitHub</span><span class="sub" data-opt="stats" data-opt-name="Tal"><b data-b="gh.total">–</b> bidrag · <b data-b="gh.streak">–</b> dage i træk</span></header>
     <canvas class="heatmap" data-heat="github"></canvas></div>`,
   },

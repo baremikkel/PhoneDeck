@@ -45,6 +45,7 @@ class Hub:
     def __init__(self, interval: float = 1.0, port: int = 8765):
         self.interval = interval
         self.port = port
+        self.viewers = 0  # open dashboards (event streams) – shown by the top-bar icon
         self.settings = Settings()
         self.cond = threading.Condition()
         self.state: dict = {}
@@ -209,6 +210,8 @@ def make_handler(hub: Hub, host: str, port: int):
             path, query = url.path, urllib.parse.parse_qs(url.query)
             if path == "/api/state":
                 return self._json(hub.state)
+            if path == "/api/status":  # for the top-bar icon: is a phone showing the dashboard?
+                return self._json({"ok": True, "viewers": hub.viewers})
             if path == "/api/stream":
                 return self._stream()
             if path == "/spotify/callback":  # compatibility: Redirect URI used before extensions
@@ -339,6 +342,7 @@ def make_handler(hub: Hub, host: str, port: int):
             self.send_header("Cache-Control", "no-cache")
             self.end_headers()
             version = -1
+            hub.viewers += 1
             try:
                 while True:
                     version, state = hub.wait(version)
@@ -346,6 +350,8 @@ def make_handler(hub: Hub, host: str, port: int):
                     self.wfile.flush()
             except ConnectionError:  # client went away (Windows raises ConnectionAbortedError)
                 pass
+            finally:
+                hub.viewers -= 1
 
     return Handler
 
@@ -389,12 +395,30 @@ def main() -> None:
     print(f"[phonedeck] indstillinger: http://localhost:{args.port}/settings")
     if cfg.get("adb_reverse", True):
         adb.start(args.port)
+    tray = _start_tray(args.port) if cfg.get("tray", True) else None
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        if tray:
+            tray.terminate()
         hub.extensions.stop_all()
+
+
+def _start_tray(port: int):
+    """The icon in the top bar (Linux desktops) – its own process, so it can't hurt the server."""
+    if sys.platform != "linux" or not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
+        return None
+    try:
+        import subprocess
+        proc = subprocess.Popen([sys.executable, "-m", "phonedeck.tray", "--port", str(port), "--parent", str(os.getpid())],
+                                cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        print("[phonedeck] ikon i top-menuen startet")
+        return proc
+    except OSError as e:
+        print(f"[phonedeck] kunne ikke starte ikonet i top-menuen: {e}")
+        return None
 
 
 if __name__ == "__main__":

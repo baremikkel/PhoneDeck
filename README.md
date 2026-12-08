@@ -113,6 +113,16 @@ systemctl --user daemon-reload && systemctl --user enable --now phonedeck
 
 The service starts with your graphical session.
 
+### Icon in the top bar
+
+While PhoneDeck runs, it puts a small phone icon in the top bar (like Spotify or Albert).
+It is white when a phone shows the dashboard and grey otherwise, and its menu connects
+the phone, opens the dashboard, editor and settings, and restarts or stops PhoneDeck.
+It uses AppIndicator, which Ubuntu has built in; on other GNOME setups install the
+*AppIndicator and KStatusNotifierItem Support* extension (KDE and Xfce work as they are).
+Needs `gir1.2-ayatanaappindicator3-0.1` (preinstalled on Ubuntu). Turn it off with
+`tray = false` under `[server]` in the config.
+
 ### Windows
 
 1. Install **Python 3.11+** from [python.org](https://www.python.org/downloads/) (tick *Add

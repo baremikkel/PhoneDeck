@@ -808,13 +808,28 @@ document.addEventListener("click", (e) => {
 
 // Keep the screen on for as long as the dashboard is visible. The browser drops
 // the lock whenever the page is hidden, so grab it again every time it comes back.
+// When the PC has been unreachable for a while the lock is let go, so the phone can
+// sleep as usual; it is taken again as soon as the connection is back.
 let wakeLock = null;
+let serverGone = false;  // true after OFFLINE_SLEEP without a connection
+const OFFLINE_SLEEP = 60_000;
 async function keepAwake() {
-  if (PREVIEW || !("wakeLock" in navigator) || document.visibilityState !== "visible" || (wakeLock && !wakeLock.released)) return;
+  if (PREVIEW || serverGone || !("wakeLock" in navigator) || document.visibilityState !== "visible" || (wakeLock && !wakeLock.released)) return;
   try {
     wakeLock = await navigator.wakeLock.request("screen");
     wakeLock.addEventListener("release", () => setTimeout(keepAwake, 1000));
   } catch { /* not allowed right now – retried on next tap / visibility change */ }
+}
+function letSleep() {
+  serverGone = true;
+  wakeLock?.release().catch(() => {});
+  $("#offline").textContent = "Ingen forbindelse til PC'en – skærmen må slukke. Prøver stadig …";
+}
+function serverBack() {
+  if (!serverGone) return;
+  serverGone = false;
+  $("#offline").textContent = "Ingen forbindelse til PC'en – prøver igen …";
+  keepAwake();
 }
 keepAwake();
 document.addEventListener("visibilitychange", keepAwake);
@@ -940,8 +955,20 @@ let es = null;
 function connect() {
   if (es || document.visibilityState !== "visible") return;
   es = new EventSource("/api/stream");
-  es.onmessage = (e) => { $("#offline").hidden = true; render(JSON.parse(e.data)); };
-  es.onerror = () => { $("#offline").hidden = false; };
+  es.onmessage = (e) => { online(); render(JSON.parse(e.data)); };
+  es.onerror = offline;
+}
+// no connection for a minute -> let the screen sleep (a restart of PhoneDeck takes seconds)
+let offlineTimer = null;
+function offline() {
+  $("#offline").hidden = false;
+  offlineTimer ??= setTimeout(letSleep, OFFLINE_SLEEP);
+}
+function online() {
+  $("#offline").hidden = true;
+  clearTimeout(offlineTimer);
+  offlineTimer = null;
+  serverBack();
 }
 function disconnect() { if (es) { es.close(); es = null; } }
 document.addEventListener("visibilitychange", () => (document.visibilityState === "visible" ? connect() : disconnect()));

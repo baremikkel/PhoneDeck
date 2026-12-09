@@ -53,7 +53,9 @@ chosen under *Indstillinger → Sider* (Settings → Pages).
 Media uses MPRIS on Linux and the system media controls on Windows (Spotify, browsers,
 VLC …), so no API keys are needed. The music page can
 be limited to Spotify only, or to everything except browsers.
-The screen is kept on while the dashboard is open (Wake Lock API). If the phone isn't in
+The screen is kept on while the dashboard is open (Wake Lock API). When the PC has been
+unreachable for a minute, the phone is allowed to sleep again; the screen is kept on once
+more as soon as the connection is back. If the phone isn't in
 full screen after 10 seconds, PhoneDeck switches to full screen (or asks you to tap the
 screen once, when the browser requires it).
 

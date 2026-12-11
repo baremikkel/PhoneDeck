@@ -157,7 +157,9 @@ class ClaudePlan:
         except (OSError, ValueError):
             return {"error": "Fandt ikke Claude Code-login"}
         if not oauth.get("accessToken"):
-            return {"error": "Ikke logget ind i Claude Code"}
+            if oauth.get("loginEnded") == "time_limit":  # logins have a maximum lifetime
+                return {"error": "Claude Code-login udløbet – kør  phonedeck login"}
+            return {"error": "Ikke logget ind i Claude Code – kør  phonedeck login"}
         if (oauth.get("expiresAt") or 0) / 1000 < time.time() + 60:
             if time.time() - self._renewed > RENEW_EVERY:
                 self._renewed = time.time()
@@ -168,8 +170,7 @@ class ClaudePlan:
                     except (OSError, ValueError):
                         oauth = {}
             if (oauth.get("expiresAt") or 0) / 1000 < time.time():
-                return {"error": "Login udløbet, og Claude Code kunne ikke forny det – kør "
-                                 "`claude auth login` i en terminal"}
+                return {"error": "Login udløbet, og Claude Code kunne ikke forny det – kør  phonedeck login"}
         token = oauth.get("accessToken")
         req = urllib.request.Request(URL, headers={
             "Authorization": f"Bearer {token}",

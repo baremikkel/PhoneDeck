@@ -230,7 +230,8 @@ settings that match, e.g. "token" or "vibrér".
       to renew it (`claude -p /usage`: a local command with no model call and no tokens
       used, and no session is saved), so the numbers work from startup. The CLI is found on
       `PATH`, in `~/.local/bin` or in the VS Code extension. Claude Code's sign-in itself
-      still ends now and then; then run `claude auth login`. The
+      still ends now and then (logins have a maximum lifetime); then run `phonedeck login`,
+      which finds the CLI the same way and opens Claude Code's sign-in. The
       endpoint isn't officially documented and may stop working. Results are cached, and
       PhoneDeck backs off when rate limited.
     - **Own estimate:** set a limit in tokens per 5-hour window and optionally per week.

@@ -8,6 +8,7 @@
 #   phonedeck log          følg loggen
 #   phonedeck editor       åbn editoren på PC'en
 #   phonedeck settings     åbn indstillingerne på PC'en
+#   phonedeck login        log ind i Claude Code igen (til Claude-planens grænser)
 set -euo pipefail
 REPO="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 PORT="${PORT:-8765}"
@@ -32,6 +33,17 @@ ensure_running() {
   exit 1
 }
 
+# Claude Code: on PATH, the native install, or the newest VS Code extension (like plan.py)
+claude_cli() {
+  command -v claude && return 0
+  for c in "$HOME/.local/bin/claude" "$HOME/.claude/local/claude"; do
+    [ -x "$c" ] && { echo "$c"; return 0; }
+  done
+  ls -d "$HOME"/.vscode*/extensions/anthropic.claude-code-*/resources/native-binary/claude 2>/dev/null \
+    | sort -V | tail -n 1 | grep . && return 0
+  return 1
+}
+
 need_service() {
   has_service || { echo "PhoneDeck er ikke sat op som service – se README (Autostart)." >&2; exit 1; }
 }
@@ -48,6 +60,12 @@ case "${1:-connect}" in
   restart) need_service; systemctl --user restart "$SERVICE"; echo "Genstartet." ;;
   log|logs) need_service; exec journalctl --user -u "$SERVICE" -f ;;
   editor|settings) ensure_running; xdg-open "http://localhost:$PORT/$1" >/dev/null 2>&1 & ;;
-  -h|--help|help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' ;;
+  login)
+    cli="$(claude_cli)" || { echo "Fandt ikke Claude Code (hverken i PATH eller i VS Code)." >&2; exit 1; }
+    "$cli" auth login
+    # ask the Claude page to fetch the limits right away instead of waiting for its next poll
+    running && curl -s -o /dev/null -m 5 -X POST -H 'X-PhoneDeck: 1' -H 'Content-Type: application/json' \
+      -d '{}' "http://127.0.0.1:$PORT/api/ext/claude-code/action/refresh" || true ;;
+  -h|--help|help) sed -n '2,11p' "$(readlink -f "$0")" | sed 's/^# \{0,1\}//' ;;
   *) echo "Ukendt kommando: $1  (prøv: phonedeck help)" >&2; exit 2 ;;
 esac

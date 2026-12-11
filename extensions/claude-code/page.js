@@ -14,11 +14,23 @@ function renderDonut(c, budget, plan) {
   let rem5 = null, remW = null;
   // a window whose reset time has passed starts again from 0 – never show yesterday's numbers
   const fresh = (w) => w && w.resets_at && new Date(w.resets_at) <= Date.now() ? { ...w, used_pct: 0, was_reset: true } : w;
-  const p5 = fresh(plan?.five_hour), pW = fresh(plan?.seven_day);
-  // the numbers can't be refreshed (e.g. the Claude Code login expired): say so on the donut
-  const stale = !!(plan?.error && p5);
-  $$("[data-donut-wrap]").forEach((el) => el.classList.toggle("stale", stale));
-  if (p5) {
+  // the plan can't be fetched (e.g. the Claude Code login expired): the PC estimates it from
+  // this computer's own usage instead (plan.estimated); without enough history there is none
+  const est = !!plan?.estimated;
+  const p5 = est ? (plan.five_hour?.used_pct != null ? plan.five_hour : null) : fresh(plan?.five_hour);
+  const pW = est ? (plan.seven_day?.used_pct != null ? plan.seven_day : null) : fresh(plan?.seven_day);
+  const stale = !!(plan?.error && p5 && !est);
+  $$("[data-donut-wrap]").forEach((el) => el.classList.toggle("stale", stale || (est && !p5)));
+  if (p5 && est) {
+    rem5 = Math.max(0, 1 - p5.used_pct / 100);
+    remW = pW ? Math.max(0, 1 - pW.used_pct / 100) : null;
+    setText("c.left", `≈ ${Math.round(rem5 * 100)} %`);
+    setText("c.leftlbl", "tilbage (anslået)");
+    setText("c.fivetxt", "⚠ Anslået – log ind igen");
+    setText("c.resetlong", `⚠ ${plan.error} · tallene er anslået ud fra dit forbrug på denne PC`);
+    setText("c.blockof", "tokens");
+    if (pW) setText("c.weektxt", `uge ≈ ${Math.round(remW * 100)} % tilbage · ↻ ${weekday(pW.resets_at)}`);
+  } else if (p5) {
     // real numbers from the Claude plan (opt-in, via the Claude Code login)
     rem5 = Math.max(0, 1 - p5.used_pct / 100);
     remW = pW ? Math.max(0, 1 - pW.used_pct / 100) : null;
@@ -40,9 +52,15 @@ function renderDonut(c, budget, plan) {
     setText("c.left", fmtTok(Math.max(0, b5 - used5)));
     setText("c.leftlbl", `tilbage · ${Math.round(rem5 * 100)} %`);
     setText("c.blockof", `/ ${fmtTok(b5)}`);
+  } else if (plan?.error) {  // no plan numbers and nothing to estimate from: this PC's tokens
+    setText("c.left", fmtTok(used5));
+    setText("c.leftlbl", "tokens · 5 t");
+    setText("c.fivetxt", "⚠ Ingen plan-tal – log ind igen");
+    setText("c.resetlong", `⚠ ${plan.error}`);
+    setText("c.blockof", "tokens");
   } else {
     setText("c.left", "–");
-    setText("c.leftlbl", plan?.error || "tryk: sæt grænse");
+    setText("c.leftlbl", "tryk: sæt grænse");
     setText("c.blockof", "tokens");
   }
   if (!p5 && budget.budget_week) {

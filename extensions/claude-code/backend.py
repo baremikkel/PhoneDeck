@@ -41,6 +41,9 @@ class Extension:
                 "notify": self._notify}
 
     def action(self, name, body):
+        if name == "refresh":  # after `phonedeck login`: fetch the plan limits right away
+            self.plan.refresh_soon()
+            return {}
         if name != "notify":
             raise ValueError(f"ukendt handling: {name}")
         event = (body or {}).get("event")

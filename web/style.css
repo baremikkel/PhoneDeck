@@ -393,6 +393,7 @@ body.stack .grid-page { grid-template-areas: none !important; }
 .clock-card span { color: var(--muted); text-transform: capitalize; }
 .donut-card { align-items: center; justify-content: center; }
 .donut-card .donut { height: auto; width: 100%; max-height: 100%; max-width: 100%; flex: 1; min-height: 0; }
+.donut-card > .sub { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .center { text-align: center; }
 .grid-page .small .big { font-size: 26px; }
 .grid-page .small .facts.grid2 { display: none; }  /* sparks: hidden by the container rules only when the box is short */
